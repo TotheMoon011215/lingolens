@@ -109,10 +109,11 @@ async function lookup(text, { context = '', onEvent = () => {} } = {}) {
       ai = r.parsed;
       onEvent({ type: 'ai', data: ai, raw: ai ? null : r.raw, ms: r.ms });
     } catch (e) {
-      onEvent({ type: 'error', message: e.code === 'NO_KEY' ? '还没填 API key' : `AI 出错：${e.message}` });
+      onEvent({ type: e.code === 'NO_KEY' ? 'nokey' : 'error', message: `AI 出错：${e.message}` });
     }
   } else {
-    onEvent({ type: 'error', message: '还没填 API key（点右上角设置）' });
+    // 没配 key 不是错误：离线词库照常用，只是没有语境义
+    onEvent({ type: 'nokey' });
   }
 
   await onlineP;

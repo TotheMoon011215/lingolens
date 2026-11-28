@@ -1,8 +1,9 @@
 'use strict';
-const { app, BrowserWindow, globalShortcut, Tray, Menu, ipcMain, screen, nativeImage, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, globalShortcut, Tray, Menu, ipcMain, screen, nativeImage, clipboard, dialog, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+const paths = require('../core/paths');
 const config = require('../core/config');
 const { lookup } = require('../core/lookup');
 const ocr = require('../core/ocr');
@@ -12,10 +13,10 @@ const Bridge = require('./bridge');
 const Speech = require('./speech');
 
 const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
-const LOG = path.join(__dirname, '..', 'data', 'app.log');
+const logFile = () => path.join(paths.dir(), 'app.log');
 
 function log(...a) {
-  try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${a.join(' ')}\n`); } catch {}
+  try { fs.appendFileSync(logFile(), `${new Date().toISOString()} ${a.join(' ')}\n`); } catch {}
 }
 process.on('uncaughtException', (e) => log('UNCAUGHT', (e && e.stack) || e));
 process.on('unhandledRejection', (e) => log('UNHANDLED', (e && e.stack) || e));
@@ -451,7 +452,18 @@ function registerHotkeys() {
 }
 
 app.whenReady().then(() => {
-  log('ready');
+  // 可写数据放到用户目录，装在 Program Files 下也能正常读写
+  paths.init(app.getPath('userData'));
+  // API Key 落盘加密（Windows DPAPI）；不可用时退回明文
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      config.useCrypto({
+        encrypt: (s) => safeStorage.encryptString(String(s)).toString('base64'),
+        decrypt: (b) => safeStorage.decryptString(Buffer.from(String(b), 'base64')),
+      });
+    }
+  } catch (e) { log('crypto unavailable', e.message); }
+  log('ready', 'data=' + paths.dir(), 'key=' + (config.hasKey() ? String(config.get('apiKey')).length : 0));
   try { app.setAccessibilitySupportEnabled(true); log('a11y on'); } catch (e) { log('a11y fail', e.message); }
   createWindow();
   createSelectWindow();

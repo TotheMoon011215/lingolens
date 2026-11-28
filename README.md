@@ -90,9 +90,11 @@ copy config.example.json config.json
 
 ## 配置项（`config.json`）
 
+文件在 `%APPDATA%\LingoLens\config.json`——可写数据（配置、日志、字幕记录、OCR 缓存）都放这里，所以程序装在 `C:\Program Files` 下也能正常使用。词典和 OCR 模型仍在安装目录（只读）。
+
 | 键 | 说明 |
 |---|---|
-| `apiKey` | DeepSeek API Key，仅保存在本地 |
+| `apiKey` | DeepSeek API Key，用 Windows DPAPI 加密保存，不落明文 |
 | `baseUrl` / `model` | 默认 `https://api.deepseek.com` / `deepseek-flash` |
 | `hotkeys` | 四个功能的全局快捷键 |
 | `speechRoot` | 实时字幕引擎目录（留空 = 不用字幕） |

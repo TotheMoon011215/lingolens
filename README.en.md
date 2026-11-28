@@ -90,9 +90,11 @@ Live captions need a **separate local engine** — [Tongchuan](https://github.co
 
 ## Configuration (`config.json`)
 
+The file lives in `%APPDATA%\LingoLens\config.json`. Everything writable — config, logs, transcripts, OCR cache — goes there, so the app keeps working when installed under `C:\Program Files`. The dictionary and the OCR model stay next to the executable (read-only).
+
 | Key | Meaning |
 |---|---|
-| `apiKey` | DeepSeek API key, stored locally only |
+| `apiKey` | DeepSeek API key, encrypted at rest with Windows DPAPI |
 | `baseUrl` / `model` | Defaults to `https://api.deepseek.com` / `deepseek-flash` |
 | `hotkeys` | Global hotkeys for the four features |
 | `speechRoot` | Directory of the live-caption engine (empty = disabled) |

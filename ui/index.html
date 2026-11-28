@@ -349,6 +349,8 @@ function onEvent(e) {
     });
     status('完成', e.ms ? `${e.ms}ms` : '');
     render();
+  } else if (e.type === 'nokey') {
+    status('离线词典模式 · 填 API key 可看语境义');
   } else if (e.type === 'error') {
     status(e.message, '', true);
   } else if (e.type === 'done') {

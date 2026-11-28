@@ -5,8 +5,9 @@
  */
 const path = require('path');
 const { createWorker } = require('tesseract.js');
+const paths = require('./paths');
 
-const DATA = path.join(__dirname, '..', 'data');
+const DATA = path.join(paths.APP_DIR, 'data');   // 只读：OCR 模型
 let workerPromise = null;
 let ready = false;
 
@@ -18,7 +19,7 @@ async function getWorker(quality = 'fast') {
   if (workerPromise) return workerPromise;
   workerPromise = createWorker('eng', 1, {
     langPath: langPath(quality),
-    cachePath: path.join(DATA, 'tesscache'),
+    cachePath: path.join(paths.dir(), 'tesscache'),
     gzip: true,
     logger: () => {},
   }).then((w) => { ready = true; return w; });

@@ -2,15 +2,16 @@
 /** 同传记录：按天存 jsonl，供控制台查看 / 导出。 */
 const fs = require('fs');
 const path = require('path');
+const paths = require('./paths');
 
-const DIR = path.join(__dirname, '..', 'data', 'transcript');
+const dir = () => path.join(paths.dir(), 'transcript');
 const pad = (n) => String(n).padStart(2, '0');
 
-function ensure() { fs.mkdirSync(DIR, { recursive: true }); }
+function ensure() { fs.mkdirSync(dir(), { recursive: true }); }
 function dayKey(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
-function fileFor(date) { return path.join(DIR, `${date}.jsonl`); }
+function fileFor(date) { return path.join(dir(), `${date}.jsonl`); }
 
 function append(rec) {
   const en = String(rec.en || '').trim();
@@ -26,7 +27,7 @@ function append(rec) {
 function list() {
   ensure();
   let names = [];
-  try { names = fs.readdirSync(DIR); } catch { return []; }
+  try { names = fs.readdirSync(dir()); } catch { return []; }
   return names
     .filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f))
     .sort()
@@ -34,7 +35,7 @@ function list() {
     .map((f) => {
       const date = f.slice(0, 10);
       let count = 0;
-      try { count = fs.readFileSync(path.join(DIR, f), 'utf8').split('\n').filter(Boolean).length; } catch {}
+      try { count = fs.readFileSync(path.join(dir(), f), 'utf8').split('\n').filter(Boolean).length; } catch {}
       return { date, count };
     });
 }
@@ -55,4 +56,4 @@ function toMarkdown(date) {
   return head + rows.map((r) => `- **${r.t}**  ${r.en}\n  - ${r.zh}`).join('\n') + '\n';
 }
 
-module.exports = { append, list, load, toMarkdown, dayKey, DIR };
+module.exports = { append, list, load, toMarkdown, dayKey, dir };
