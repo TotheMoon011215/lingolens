@@ -35,7 +35,7 @@
   .winbtn .icon { width: 13px; height: 13px; }
 
   /* ---------- 外壳 ---------- */
-  .shell { flex: 1; display: flex; min-height: 0; }
+  .shell { flex: 1; display: flex; min-height: 0; position: relative; }
 
   nav {
     width: 172px; flex: 0 0 auto;
@@ -214,19 +214,51 @@
   .rec.recording { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
   .hint-line { margin-top: 8px; max-width: 520px; font-size: var(--t-11); color: var(--dim); line-height: 1.7; }
 
+  /* ---------- 首启向导 ---------- */
+  #welcome {
+    position: absolute; inset: 0; z-index: 20;
+    background: var(--bg);
+    display: none; flex-direction: column;
+    padding: var(--s7) var(--s7) var(--s5);
+  }
+  #welcome.on { display: flex; }
+  .wiz-head { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s6); }
+  .steps { display: flex; gap: 5px; }
+  .steps i { display: block; width: 22px; height: 3px; border-radius: 2px; background: var(--line-2); }
+  .steps i.on { background: var(--accent); }
+  .wiz-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .wstep { display: none; }
+  .wstep.on { display: block; animation: fade 180ms var(--ease); }
+  .providers { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); max-width: 700px; margin-top: var(--s4); }
+  .prov {
+    text-align: left; padding: 11px 13px; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+    color: var(--fg); font: inherit;
+    transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease);
+  }
+  .prov:hover { background: var(--surface-2); border-color: var(--line-2); }
+  .prov.on { border-color: var(--accent); background: var(--accent-soft); }
+  .prov .n { font-size: var(--t-13); font-weight: 600; }
+  .prov .d { font-size: var(--t-11); color: var(--dim); margin-top: 3px; }
+  .wiz-foot { display: flex; align-items: center; gap: var(--s2); padding-top: var(--s4); }
+  .wiz-foot .grow { flex: 1; }
+  .cheat { display: flex; flex-direction: column; gap: 10px; margin-top: var(--s4); }
+  .cheat > div { display: flex; align-items: center; gap: 12px; font-size: var(--t-13); color: var(--muted); }
+  .cheat kbd { min-width: 62px; text-align: center; }
+
   /* ---------- 设置 ---------- */
   .field { max-width: 520px; margin-bottom: var(--s5); }
   .field > label {
     display: block; margin-bottom: 7px;
     font-size: var(--t-12); color: var(--muted);
   }
-  .field input[type=password] {
+  .field input {
     width: 100%; height: 36px; padding: 0 11px;
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm);
     color: var(--fg); font: inherit; font-size: var(--t-13); outline: 0;
     transition: border-color var(--fast) var(--ease);
   }
-  .field input[type=password]:focus { border-color: var(--accent); }
+  .field input:focus { border-color: var(--accent); }
   .meta-row {
     display: flex; gap: var(--s2); align-items: baseline;
     font-size: var(--t-12); color: var(--muted); margin-bottom: 6px;
@@ -356,6 +388,7 @@
         </div>
 
         <button class="btn primary" id="cfgSave">保存</button>
+        <button class="btn" id="cfgWizard" style="margin-left:8px">重新运行引导</button>
         <span id="cfgMsg" style="margin-left:10px;font-size:12px;color:var(--warn)"></span>
 
         <div class="sec-head"><span class="h">快捷键</span><span class="meta">点击后按下新组合</span></div>
@@ -373,6 +406,62 @@
         <div class="meta-row">版本<b>0.3 · Electron + faster-whisper</b></div>
       </section>
     </main>
+
+    <!-- 首启向导 -->
+    <div id="welcome">
+      <div class="wiz-head">
+        <span class="steps"><i data-dot="1" class="on"></i><i data-dot="2"></i><i data-dot="3"></i></span>
+        <span class="hint" id="wizStepLabel">第 1 步 / 共 3 步</span>
+        <span class="grow" style="flex:1"></span>
+        <button class="btn" id="wizSkip">先跳过</button>
+      </div>
+
+      <div class="wiz-body">
+        <div class="wstep on" data-step="1">
+          <h2>先选一个 AI 服务</h2>
+          <div class="sub">查词的语境义、字幕的翻译都走它。随便选一个，之后随时能在设置里换。</div>
+          <div class="providers" id="provList"></div>
+        </div>
+
+        <div class="wstep" data-step="2">
+          <h2>填入 Key</h2>
+          <div class="sub" id="provHint"></div>
+          <div class="field">
+            <label>API Key</label>
+            <input type="password" id="wizKey" placeholder="sk-..." spellcheck="false" />
+          </div>
+          <div class="field">
+            <label>接口地址（一般不用改）</label>
+            <input type="text" id="wizBase" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label>模型（按服务商文档填，可改）</label>
+            <input type="text" id="wizModel" spellcheck="false" />
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <button class="btn" id="wizTest">测试连接</button>
+            <span class="hint" id="wizTestMsg"></span>
+          </div>
+        </div>
+
+        <div class="wstep" data-step="3">
+          <h2>可以开始了</h2>
+          <div class="sub">三个快捷键，先记住一个就够用。</div>
+          <div class="cheat">
+            <div><kbd>Alt+X</kbd><span>选中任意程序里的英文，卡片贴着鼠标浮出</span></div>
+            <div><kbd>Alt+S</kbd><span>框住画面里的英文，直接在旁边弹出译文</span></div>
+            <div><kbd>Alt+L</kbd><span>把听到的英文变成滚动字幕（需引擎）</span></div>
+          </div>
+          <div class="sub" style="margin-top:18px">没 Key 也能用：离线词典、音标、真人发音都正常，只是没有语境义。</div>
+        </div>
+      </div>
+
+      <div class="wiz-foot">
+        <button class="btn" id="wizBack">上一步</button>
+        <span class="grow"></span>
+        <button class="btn primary" id="wizNext">下一步</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -500,6 +589,7 @@ async function loadConfig() {
   renderKeys();
   $('cfgSource').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.src === liveSource));
   $('liveSrc').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.src === liveSource));
+  return cfg;
 }
 
 /* ---------- 快捷键自定义 ---------- */
@@ -617,12 +707,122 @@ ipcRenderer.on('home:view', (_e, view) => {
   if (btn) btn.click();
 });
 
+/* ---------- 首启向导 ---------- */
+const wiz = { step: 1, providerId: 'deepseek', baseUrl: '', model: '', keyless: false, apiKey: '' };
+let provList = [];
+
+async function openWizard() {
+  if (!provList.length) provList = await ipcRenderer.invoke('providers:list');
+  const box = $('provList');
+  box.innerHTML = provList.map((p) => `
+    <button class="prov" data-id="${p.id}">
+      <div class="n">${esc(p.name)}</div>
+      <div class="d">${esc(p.note || (p.keyless ? '本地服务，无需 Key' : 'OpenAI 兼容接口'))}</div>
+    </button>`).join('');
+  box.querySelectorAll('.prov').forEach((b) => { b.onclick = () => selectProvider(b.dataset.id); });
+  $('welcome').classList.add('on');
+  goStep(1);
+  selectProvider(wiz.providerId);
+}
+
+function selectProvider(id) {
+  const p = provList.find((x) => x.id === id);
+  if (!p) return;
+  wiz.providerId = id;
+  wiz.baseUrl = p.baseUrl || '';
+  wiz.model = p.model || '';
+  wiz.keyless = Boolean(p.keyless);
+  document.querySelectorAll('.prov').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+  $('wizBase').value = wiz.baseUrl;
+  $('wizModel').value = wiz.model;
+  $('wizKey').value = wiz.apiKey || '';
+  $('wizKey').disabled = wiz.keyless;
+  $('wizKey').placeholder = wiz.keyless ? '本地服务，无需 Key' : 'sk-...';
+  $('provHint').textContent = p.note
+    ? `${p.name} · ${p.note}`
+    : (p.keyUrl ? `${p.name} · Key 申请地址：${p.keyUrl}` : '粘贴任意 OpenAI 兼容服务的 Key');
+  $('wizTestMsg').textContent = '';
+}
+
+function goStep(n) {
+  wiz.step = n;
+  document.querySelectorAll('.wstep').forEach((s) => s.classList.toggle('on', Number(s.dataset.step) === n));
+  document.querySelectorAll('.steps i').forEach((d) => d.classList.toggle('on', Number(d.dataset.dot) <= n));
+  $('wizStepLabel').textContent = `第 ${n} 步 / 共 3 步`;
+  $('wizBack').style.visibility = n === 1 ? 'hidden' : 'visible';
+  $('wizNext').textContent = n === 3 ? '开始使用' : '下一步';
+}
+
+function closeWizard() {
+  $('welcome').classList.remove('on');
+  document.querySelector('.nav[data-view="home"]').click();
+}
+
+async function finishWizard() {
+  await ipcRenderer.invoke('config:set', {
+    provider: wiz.providerId,
+    baseUrl: wiz.baseUrl,
+    model: wiz.model,
+    apiKey: wiz.apiKey,
+    onboarded: true,
+  });
+  $('cfgKey').value = wiz.apiKey;
+  closeWizard();
+}
+
+$('wizNext').onclick = async () => {
+  if (wiz.step === 1) { goStep(2); return; }
+  if (wiz.step === 2) {
+    wiz.apiKey = $('wizKey').value.trim();
+    wiz.baseUrl = $('wizBase').value.trim();
+    wiz.model = $('wizModel').value.trim();
+    if (!wiz.keyless && !wiz.apiKey) {
+      $('wizTestMsg').style.color = 'var(--warn)';
+      $('wizTestMsg').textContent = '先填 Key；不想填可以点右上角「先跳过」';
+      return;
+    }
+    goStep(3);
+    return;
+  }
+  await finishWizard();
+};
+
+$('wizBack').onclick = () => goStep(Math.max(1, wiz.step - 1));
+
+$('wizTest').onclick = async () => {
+  const msg = $('wizTestMsg');
+  msg.style.color = 'var(--dim)';
+  msg.textContent = '测试中…';
+  const r = await ipcRenderer.invoke('llm:test', {
+    baseUrl: $('wizBase').value.trim(),
+    model: $('wizModel').value.trim(),
+    apiKey: $('wizKey').value.trim(),
+  });
+  msg.style.color = r.ok ? 'var(--ok)' : 'var(--warn)';
+  msg.textContent = r.ok ? '✓ 连接成功' : `✗ ${r.message}`;
+};
+
+$('wizSkip').onclick = async () => {
+  await ipcRenderer.invoke('config:set', { onboarded: true });
+  closeWizard();
+};
+
+$('cfgWizard').onclick = async () => {
+  wiz.apiKey = $('cfgKey').value || '';
+  await ipcRenderer.invoke('config:set', { onboarded: false });
+  await openWizard();
+};
+
 (async function init() {
-  await loadConfig();
+  const cfg = await loadConfig();
   await refreshHistory();
   await refreshRecent();
   const st = await ipcRenderer.invoke('home:state');
   setLive(st.live, st.live ? '正在聆听' : '未开始');
+  if (!cfg || !cfg.onboarded) {
+    wiz.apiKey = cfg && cfg.apiKey ? cfg.apiKey : '';
+    await openWizard();
+  }
 })();
 </script>
 </body>

@@ -70,7 +70,7 @@ copy config.example.json config.json
 
 `setup.ps1` 会做三件事：下载并生成词库 `data/dict.bin`、下载英文 OCR 模型、编译 `native/NativeBridge.exe`。
 
-然后编辑 `config.json` 填入 `apiKey`（[platform.deepseek.com](https://platform.deepseek.com) 申请），双击 `LingoLens.vbs` 启动。
+然后双击 `LingoLens.vbs` 启动。**首次启动会有三步引导**：选一个 AI 服务（DeepSeek / OpenAI / Kimi / 智谱 / 硅基流动 / 本地 Ollama，或任意 OpenAI 兼容接口）→ 填 Key 并测试连接 → 开始使用。不想填可以跳过，之后在设置页补。
 
 > 词库与 OCR 模型不入库（137MB / 2.8MB），由脚本按需生成。
 

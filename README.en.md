@@ -70,7 +70,7 @@ copy config.example.json config.json
 
 `setup.ps1` does three things: downloads and builds the dictionary (`data/dict.bin`), downloads the English OCR model, and compiles `native/NativeBridge.exe`.
 
-Then put your key into `config.json` (`apiKey`, get one at [platform.deepseek.com](https://platform.deepseek.com)) and double-click `LingoLens.vbs`.
+Then double-click `LingoLens.vbs`. **The first launch opens a three-step wizard**: pick an AI provider (DeepSeek / OpenAI / Kimi / Zhipu / SiliconFlow / local Ollama, or any OpenAI-compatible endpoint), paste your key and test the connection, done. You can skip it and fill the key in later from Settings.
 
 > The dictionary and the OCR model are not committed (137 MB / 2.8 MB); the setup script generates them on demand.
 

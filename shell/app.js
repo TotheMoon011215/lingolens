@@ -9,6 +9,7 @@ const { lookup } = require('../core/lookup');
 const ocr = require('../core/ocr');
 const llm = require('../core/llm');
 const transcript = require('../core/transcript');
+const providers = require('../core/providers');
 const Bridge = require('./bridge');
 const Speech = require('./speech');
 
@@ -547,6 +548,44 @@ app.whenReady().then(() => {
     return { ...next, hotkeyFailures: failures };
   });
   ipcMain.handle('lookup', async (_e, text) => { await showLookup(text); return true; });
+
+  // 服务商预设与连通性测试（引导流程用）
+  ipcMain.handle('providers:list', () => providers.PROVIDERS);
+  ipcMain.handle('llm:test', async (_e, p) => {
+    const base = String((p && p.baseUrl) || '').trim().replace(/\/+$/, '');
+    if (!base) return { ok: false, message: '先填接口地址' };
+    const url = /\/chat\/completions$/.test(base) ? base : base + '/chat/completions';
+    const headers = { 'Content-Type': 'application/json' };
+    if (p.apiKey) headers.Authorization = `Bearer ${p.apiKey}`;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: p.model || 'default',
+          messages: [{ role: 'user', content: 'ping' }],
+          max_tokens: 4,
+          stream: false,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        const hint = res.status === 401 ? 'Key 无效或没有权限'
+          : res.status === 402 ? '账户余额不足'
+            : res.status === 404 ? '接口地址或模型名不对'
+              : res.status === 429 ? '请求太频繁，稍后再试'
+                : (body.slice(0, 120) || `HTTP ${res.status}`);
+        return { ok: false, status: res.status, message: hint };
+      }
+      const j = await res.json();
+      const txt = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+      return { ok: true, message: String(txt).slice(0, 40).trim() || 'ok' };
+    } catch (e) {
+      const msg = e.name === 'TimeoutError' ? '连接超时（15 秒）' : (e.message || String(e));
+      return { ok: false, message: msg };
+    }
+  });
   ipcMain.handle('copy', (_e, text) => { clipboard.writeText(String(text)); return true; });
   ipcMain.handle('hide', () => { win.hide(); return true; });
   ipcMain.handle('resize', (_e, h) => {
@@ -556,6 +595,35 @@ app.whenReady().then(() => {
     if (Math.abs(height - b.height) > 1) win.setBounds({ ...b, height });
     return true;
   });
+
+  if (process.env.LINGOLENS_WIZTEST) {
+    setTimeout(async () => {
+      config.set({ onboarded: false });
+      showHome();
+      if (homeWin) homeWin.webContents.reload();
+      await sleep(1500);
+      const shot = async (name) => {
+        const img = await homeWin.webContents.capturePage();
+        fs.writeFileSync(path.join(__dirname, '..', 'data', name), img.toPNG());
+      };
+      await shot('wiz1.png');
+      await homeWin.webContents.executeJavaScript(`document.getElementById('wizNext').click()`);
+      await sleep(500);
+      await shot('wiz2.png');
+      await homeWin.webContents.executeJavaScript(`document.getElementById('wizTest').click()`);
+      await sleep(3500);
+      const msg = await homeWin.webContents.executeJavaScript(`document.getElementById('wizTestMsg').textContent`);
+      log('WIZTEST test:', msg);
+      await shot('wiz2b.png');
+      await homeWin.webContents.executeJavaScript(`document.getElementById('wizNext').click()`);
+      await sleep(500);
+      await shot('wiz3.png');
+      config.set({ onboarded: true });
+      await sleep(300);
+      quitting = true; app.quit();
+    }, 1200);
+    return;
+  }
 
   if (process.env.LINGOLENS_HOMETEST) {
     const fakeDate = '2026-11-08';

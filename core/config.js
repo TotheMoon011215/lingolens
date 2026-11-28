@@ -11,6 +11,8 @@ const paths = require('./paths');
 
 const DEFAULTS = {
   apiKey: '',
+  provider: 'deepseek',
+  onboarded: false,      // 首次启动引导是否走完
   baseUrl: 'https://api.deepseek.com',
   model: 'deepseek-flash',
   accent: 'us',        // us | uk
