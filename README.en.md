@@ -25,6 +25,8 @@ Also:
 - **Every hotkey is remappable**, with a warning when a combination is already taken
 - **Chinese and English UI** — follows the system or can be switched; the AI explains in the UI language
 - **Dark and light themes** — follow the system, or pin one
+- **Fully keyboard operable** — visible focus rings, Enter opens a wordbook/history row, ← → steps through lookups
+- **Adapts to narrow windows** — the sidebar collapses to icons and the feature grid goes single-column
 - Cards never steal focus; `Esc` closes them
 
 ## Three scenarios

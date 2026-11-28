@@ -141,6 +141,12 @@ button { font: inherit; color: inherit; }
   border-radius: var(--r-sm);
 }
 
+/* 输入框/按钮自己写了 outline:0，这里统一补回键盘焦点框 */
+:where(input, textarea, select, button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

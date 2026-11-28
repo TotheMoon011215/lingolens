@@ -146,12 +146,35 @@ function showInput() {
   win.webContents.send('mode', { mode: 'input' });
 }
 
-async function showLookup(text) {
+/* 卡片里的"上一个/下一个"：会话内的查词栈 */
+const navStack = { items: [], idx: -1 };
+
+function rememberLookup(word) {
+  const w = String(word || '').trim();
+  if (!w) return;
+  if (navStack.items[navStack.idx] === w) return;
+  navStack.items = navStack.items.slice(0, navStack.idx + 1);
+  navStack.items.push(w);
+  if (navStack.items.length > 60) navStack.items.shift();
+  navStack.idx = navStack.items.length - 1;
+}
+
+function sendNavPos() {
+  try {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('lookup:pos', { idx: navStack.idx, len: navStack.items.length });
+    }
+  } catch {}
+}
+
+async function showLookup(text, opts = {}) {
   const t = String(text || '').trim();
   if (!t) return;
+  if (!opts.noRemember) rememberLookup(t);
   placeNearCursor();
   win.showInactive();
   win.webContents.send('mode', { mode: 'lookup', text: t });
+  sendNavPos();
   log('lookup', t);
   store.histAdd({ word: t });
   await lookup(t, {
@@ -180,6 +203,8 @@ async function showLookupAt(text, pt, context = '') {
   win.moveTop();
   bindEsc(true);
   win.webContents.send('mode', { mode: 'lookup', text: t });
+  rememberLookup(t);
+  sendNavPos();
   store.histAdd({ word: t });
   await lookup(t, {
     context,
@@ -370,7 +395,7 @@ function placeLive() {
 
 function createHomeWindow() {
   homeWin = new BrowserWindow({
-    width: 1000, height: 660, minWidth: 880, minHeight: 560,
+    width: 1000, height: 660, minWidth: 620, minHeight: 520,
     show: false, frame: false, backgroundColor: '#0f1013',
     webPreferences: { nodeIntegration: true, contextIsolation: false },
   });
@@ -618,6 +643,13 @@ app.whenReady().then(() => {
     }
     return { ...next, hotkeyFailures: failures };
   });
+  ipcMain.on('lookup:nav', (_e, dir) => {
+    const next = navStack.idx + (dir > 0 ? 1 : -1);
+    if (next < 0 || next >= navStack.items.length) return;
+    navStack.idx = next;
+    showLookup(navStack.items[next], { noRemember: true });
+  });
+
   ipcMain.handle('lookup', async (_e, text) => { await showLookup(text); return true; });
 
   // 服务商预设与连通性测试（引导流程用）
@@ -754,7 +786,29 @@ app.whenReady().then(() => {
       await click('history'); await sleep(600); await shot('nav-history.png');
       await click('settings'); await sleep(700); await shot('nav-settings.png');
       await click('about'); await sleep(800); await shot('nav-about.png');
-      await click('home'); await sleep(400);
+      await click('home');
+      const b = homeWin.getBounds();
+      homeWin.setBounds({ x: b.x, y: b.y, width: 640, height: 640 });
+      await sleep(700);
+      await shot('nav-narrow.png');
+      homeWin.setBounds(b);
+      await sleep(400);
+      // 键盘焦点可见性：模拟真实 Tab
+      try {
+        homeWin.focus();
+        homeWin.webContents.focus();
+        homeWin.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
+        homeWin.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
+        await sleep(200);
+        homeWin.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Tab' });
+        homeWin.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Tab' });
+        await sleep(300);
+        const focused = await homeWin.webContents.executeJavaScript(
+          'document.activeElement ? (document.activeElement.className + "|" + document.activeElement.textContent.trim().slice(0,20)) : "none"'
+        );
+        log('FOCUS', focused);
+        await shot('nav-focus.png');
+      } catch (e) { log('focus test failed', e.message); }
       showLookup('ubiquitous');
       await sleep(2600);
       try {

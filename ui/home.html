@@ -279,6 +279,20 @@
   }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
+  /* ---------- 窄窗口 ---------- */
+  @media (max-width: 900px) {
+    nav { width: 56px; padding: var(--s3) 6px; }
+    nav .nav span, .nav-group, .nav-foot, .nav-badge, .nav-badge.on { display: none; }
+    .nav { justify-content: center; padding: 0; }
+    .nav.on::before { top: 6px; bottom: 6px; }
+    main { padding: var(--s5) var(--s4) var(--s6); }
+  }
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+    .toolbar input { max-width: none; }
+    .about-card { padding: var(--s4); }
+  }
+
   /* ---------- 首启向导 ---------- */
   #welcome {
     position: absolute; inset: 0; z-index: 20;
@@ -667,7 +681,7 @@ function renderWbRows() {
     return;
   }
   box.innerHTML = rows.map((r) => `
-    <div class="wb-row" data-word="${esc(r.word)}">
+    <div class="wb-row" data-word="${esc(r.word)}" tabindex="0" role="button" title="${esc(r.word)}">
       <span class="w">${esc(r.word)}</span>
       ${r.phonetic ? `<span class="p">${esc(r.phonetic)}</span>` : ''}
       <span class="t">${esc(r.translation || '')}</span>
@@ -675,7 +689,11 @@ function renderWbRows() {
     </div>`).join('');
   if (window.mountIcons) window.mountIcons(box);
   box.querySelectorAll('.wb-row').forEach((row) => {
-    row.querySelector('.w').onclick = () => ipcRenderer.send('home:action', 'lookup:' + row.dataset.word);
+    const open = () => ipcRenderer.send('home:action', 'lookup:' + row.dataset.word);
+    row.onclick = open;
+    row.onkeydown = (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+    };
     row.querySelector('[data-del]').onclick = async (ev) => {
       ev.stopPropagation();
       wbCache = await ipcRenderer.invoke('wb:remove', row.dataset.word);
@@ -722,13 +740,17 @@ function renderHistRows() {
     return;
   }
   box.innerHTML = rows.map((r) => `
-    <div class="wb-row" data-word="${esc(r.word)}">
+    <div class="wb-row" data-word="${esc(r.word)}" tabindex="0" role="button">
       <span class="w">${esc(r.word)}</span>
       <span class="t">${esc(r.translation || '')}</span>
       <span class="p">${esc((r.at || '').slice(5, 16).replace('T', ' '))}</span>
     </div>`).join('');
   box.querySelectorAll('.wb-row').forEach((row) => {
-    row.onclick = () => ipcRenderer.send('home:action', 'lookup:' + row.dataset.word);
+    const open = () => ipcRenderer.send('home:action', 'lookup:' + row.dataset.word);
+    row.onclick = open;
+    row.onkeydown = (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+    };
   });
 }
 

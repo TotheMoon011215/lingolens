@@ -166,12 +166,17 @@
   }
   #settings button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:400}
   .hint{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.6}
+  .navbtn{font-size:17px;line-height:1;padding-bottom:3px;color:var(--dim)}
+  .navbtn:disabled{opacity:.28;cursor:default;background:transparent}
+  .navbtn:disabled:hover{background:transparent;color:var(--dim)}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
     <input id="q" placeholder="查词或短语…  Enter" spellcheck="false" autocomplete="off" />
+    <button class="iconbtn navbtn" id="prevWord" title="上一个词 (←)" aria-label="上一个词">‹</button>
+    <button class="iconbtn navbtn" id="nextWord" title="下一个词 (→)" aria-label="下一个词">›</button>
     <button class="iconbtn" id="btnPin" title="钉住" aria-label="钉住">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 17.5V22"/><path d="M8.5 3h7l-.7 5.2 2.4 2.6a1 1 0 0 1-.75 1.7H7.55a1 1 0 0 1-.75-1.7l2.4-2.6L8.5 3Z"/>
@@ -185,7 +190,7 @@
 
   <main id="card">
     <div class="empty" id="placeholder">
-      选中文字按 <kbd>Alt</kbd>+<kbd>A</kbd><br />
+      选中文字按 <kbd id="phKey">Alt+X</kbd><br />
       或直接在上面输入<br />
       <kbd>Esc</kbd> 关闭
     </div>
@@ -471,7 +476,21 @@ q.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') ipcRenderer.invoke('hide');
+  if (e.key === 'Escape') { ipcRenderer.invoke('hide'); return; }
+  // ← / → 在同一会话查过的词之间前后切换
+  if (e.key === 'ArrowLeft' && document.activeElement !== q) { e.preventDefault(); ipcRenderer.send('lookup:nav', -1); }
+  if (e.key === 'ArrowRight' && document.activeElement !== q) { e.preventDefault(); ipcRenderer.send('lookup:nav', 1); }
+});
+
+/* 上一个 / 下一个 */
+$('prevWord').addEventListener('click', () => ipcRenderer.send('lookup:nav', -1));
+$('nextWord').addEventListener('click', () => ipcRenderer.send('lookup:nav', 1));
+ipcRenderer.on('lookup:pos', (_e, p) => {
+  const prev = $('prevWord');
+  const next = $('nextWord');
+  if (!prev || !next) return;
+  prev.disabled = !(p && p.idx > 0);
+  next.disabled = !(p && p.idx >= 0 && p.idx < p.len - 1);
 });
 
 $('btnClose').addEventListener('click', () => {
@@ -479,6 +498,9 @@ $('btnClose').addEventListener('click', () => {
   card.style.display = '';
 });
 $('winClose').addEventListener('click', () => ipcRenderer.invoke('hide'));
+ipcRenderer.invoke('config:get', 'hotkeys').then((hk) => {
+  if (hk && hk.lookup && $('phKey')) $('phKey').textContent = hk.lookup;
+}).catch(() => {});
 $('btnSave').addEventListener('click', async () => {
   await ipcRenderer.invoke('config:set', { apiKey: $('cfgKey').value.trim(), accent: ($('cfgAccent').value || 'us').trim() });
   $('settings').classList.remove('on');
