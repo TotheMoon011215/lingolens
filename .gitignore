@@ -28,3 +28,6 @@ dist/
 
 .DS_Store
 Thumbs.db
+
+# 提取出来的待翻译清单（临时文件）
+data/i18n-strings.txt
