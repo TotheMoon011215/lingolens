@@ -1,0 +1,208 @@
+).release()}`,
+      `数据目录: ${paths.dir()}`,
+      `配置文件: ${config.file()}`,
+      `AI 已配置: ${config.hasKey() ?
+你是英译中翻译。把用户给的英文翻成自然、准确的中文。
+
+规则：
+- 只输出译文本身，不要引号、不要原文、不要任何解释。
+- 口语就译得口语，技术词保留常用英文原名（如 API、GPU）。
+- 多行文本按原顺序翻，保留换行。
+;
+    card.innerHTML = `
+      <div class="sec-title">原文</div>
+      <div class="ocr-src">${esc(m.original ||
+).textContent = p.note
+    ? `${p.name} · ${p.note}`
+    : (p.keyUrl ? `${p.name} · Key 申请地址：${p.keyUrl}` :
+, async (_e, text) => { await showLookup(text); return true; });
+
+  // 服务商预设与连通性测试（引导流程用）
+  ipcMain.handle(
+, message: `AI 出错：${e.message}` });
+    }
+  } else {
+    // 没配 key 不是错误：离线词库照常用，只是没有语境义
+    onEvent({ type:
+) || {};
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: `划词查词  ${hk.lookup ||
+).textContent = `「${dup}」被分配给了两个功能`;
+    return;
+  }
+  const res = await ipcRenderer.invoke(
+).value);
+
+/* 设置 */
+async function loadConfig() {
+  const cfg = await ipcRenderer.invoke(
+}
+      ${s.audio ? `<button class="speak" data-audio="${esc(s.audio)}">🔊 发音</button>` :
+} 手输`;
+  }
+}
+
+function stopRecord() {
+  if (recording) { recording.classList.remove(
+<div class="empty">${wbCache.length ? '没有匹配的词' : '还没有收藏 · 查词时点卡片右上角的 ★'}</div>
+, () => {
+    // 句子发音走 edge-tts，P2 再做；先给出英文原文复制
+    ipcRenderer.invoke(
+}`, click: () => { startShot(); } },
+      { label: `实时字幕  ${hk.live ||
+<div class="empty">${histCache.length ? '没有匹配的词' : '还没有查过词'}</div>
+, (_e, ev) => onEvent(ev));
+
+/* 截图取词：流式译文 + 生词 */
+ipcRenderer.on(
+, act);
+    // 生词本 / 历史里点单词：直接查，但不隐藏控制台
+    if (typeof act ===
+}`, click: doSelection },
+      { label: `手动查词  ${hk.input ||
+}`, click: showInput },
+      { label: `截图取词  ${hk.shot ||
+}`,
+      `时间: ${new Date().toISOString()}`,
+    ].join(
+).textContent = `这些组合被别的程序占用：${res.hotkeyFailures.join(
+: `✗ ${r.message}`;
+};
+
+/* 事件 */
+ipcRenderer.on(
+必须包含 Ctrl / Alt / Shift 之一；按 Esc 取消录制。改完点「保存」。
+).textContent = `第 ${n} 步 / 共 3 步`;
+  $(
+Key 只存在本机 config.json，不上传。改热键可直接编辑同一文件。
+,
+      content: `选中英文后按 ${hk.lookup ||
+} 截图<br />`
+      + `${hotkeys.live ||
+} 实时字幕。`,
+    });
+  } catch (e) { log(
+听电脑正在播放的声音，或听麦克风。识别在本机完成，只有文字会被发出去翻译。
+没 Key 也能用：离线词典、音标、真人发音都正常，只是没有语境义。
+查词的语境义、字幕的翻译都走它。随便选一个，之后随时能在设置里换。
+<option value="">暂无</option>
+四种取词方式，选中的什么就查什么；不打断手上正在做的事。
+查词时点卡片右上角的 ★ 收进来；点单词可以查一遍。
+} 字幕 · ${hotkeys.input ||
+} 划词 · ${hotkeys.shot ||
+共 ${wbCache.length} 个词
+框住画面里的英文，冻结后鼠标扫过哪个词查哪个
+Windows 上的英文随手查 + 实时字幕
+API Key · 查词解释与字幕翻译共用
+启动语音进程失败：${e.message}
+Alt+X 划词 · Alt+S 截图
+Alt+L 字幕 · Alt+Q 手输
+选中任意程序里的英文，卡片贴着鼠标浮出
+想到一个词、或者要核对拼写，直接敲进来
+把正在听到的英文变成中文字幕，点词即查
+实时字幕引擎目录（留空 = 不用字幕）
+} 手动输入；${hk.live ||
+还没有记录 · 用「实时字幕」听一段
+框住画面里的英文，直接在旁边弹出译文
+还没填 API key（右上角 ⚙）
+} 查词；${hk.input ||
+指向 tongchuan 引擎目录
+把听到的英文变成滚动字幕（需引擎）
+翻译失败：${e.message}
+Markdown 已复制到剪贴板
+上下文：${context}\n
+# LingoLens 生词本
+三个快捷键，先记住一个就够用。
+还没有收藏 · 查词时点 ★
+最近查过的词，点一条重新查。
+模型（按服务商文档填，可改）
+找不到语音运行时：${py}
+改完立即生效，不需要重启。
+版本、数据位置和排障工具。
+第 1 步 / 共 3 步
+查词或短语…  Enter
+点英文里的任意词即可查词
+拖拽框选要识别的区域 ·
+类型：${kind}\n
+导出 Markdown
+默认音源（实时字幕用）
+接口地址（一般不用改）
+词：${word}\n
+先选一个 AI 服务
+· 点英文里的词查词
+查词 · 实时字幕
+找不到语音识别模型
+请输出 JSON。
+搜索单词或释义…
+点击后按下新组合
+关闭 (Esc)
+或直接在上面输入
+取消 (Esc)
+诊断信息已复制
+开始 / 停止
+已移出生词本
+生词本是空的
+还没有查过词
+复制诊断信息
+可在设置里改
+填入 Key
+缺少识别模型
+等待下一句…
+历史已清空
+还没有记录
+AI 服务
+更换服务商
+可以开始了
+选中文字按
+引擎已退出
+划词查词
+截图取词
+手动查词
+实时字幕
+随手查词
+查词历史
+最近听到
+全部记录
+系统声音
+接口地址
+测试连接
+数据目录
+配置文件
+运行环境
+打开日志
+检查更新
+切换音源
+译文中…
+正在聆听
+最小化
+最大化
+搜索…
+生词本
+快捷键
+未开始
+麦克风
+先跳过
+上一步
+下一步
+已停止
+语境义
+关闭
+停止
+开始
+查词
+听写
+应用
+设置
+关于
+记录
+模型
+保存
+音频
+清空
+钉住
+口音
+就绪
+识别
+翻译
+出错
+取消

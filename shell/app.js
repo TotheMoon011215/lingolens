@@ -17,6 +17,33 @@ const Speech = require('./speech');
 const ICON = path.join(__dirname, '..', 'assets', 'icon.png');
 const logFile = () => path.join(paths.dir(), 'app.log');
 
+const MAIN_I18N = {
+  '划词查词': 'Look up selection',
+  '手动查词': 'Type a word',
+  '截图取词': 'Look up screenshot',
+  '实时字幕': 'Live captions',
+  '打开控制台': 'Open console',
+  '钉住卡片': 'Pin card',
+  '取消钉住': 'Unpin card',
+  '设置…': 'Settings…',
+  '开机自启': 'Start with Windows',
+  '退出': 'Quit',
+  '启动语音进程失败': 'Failed to start speech engine',
+  '找不到语音运行时': 'Speech runtime not found',
+  '找不到语音识别模型': 'Speech model not found',
+  '引擎已退出': 'Engine exited',
+};
+
+function effectiveLang() {
+  const l = config.get('lang');
+  if (l === 'zh' || l === 'en') return l;
+  return String(app.getLocale() || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
+function mt(s) {
+  return effectiveLang() === 'en' ? (MAIN_I18N[s] || s) : s;
+}
+
 function log(...a) {
   try { fs.appendFileSync(logFile(), `${new Date().toISOString()} ${a.join(' ')}\n`); } catch {}
 }
@@ -396,26 +423,26 @@ function toggleLive() {
 
 function buildTray() {
   tray = new Tray(fs.existsSync(ICON) ? nativeImage.createFromPath(ICON) : nativeImage.createEmpty());
-  tray.setToolTip('LingoLens — 随处查词');
+  tray.setToolTip(effectiveLang() === 'en' ? 'LingoLens — English lookup anywhere' : 'LingoLens — 随处查词');
 
   const rebuild = () => {
     const hk = config.get('hotkeys') || {};
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: `划词查词  ${hk.lookup || 'Alt+X'}`, click: doSelection },
-      { label: `手动查词  ${hk.input || 'Alt+Q'}`, click: showInput },
-      { label: `截图取词  ${hk.shot || 'Alt+S'}`, click: () => { startShot(); } },
-      { label: `实时字幕  ${hk.live || 'Alt+L'}`, click: toggleLive },
+      { label: `${mt('划词查词')}  ${hk.lookup || 'Alt+X'}`, click: doSelection },
+      { label: `${mt('手动查词')}  ${hk.input || 'Alt+Q'}`, click: showInput },
+      { label: `${mt('截图取词')}  ${hk.shot || 'Alt+S'}`, click: () => { startShot(); } },
+      { label: `${mt('实时字幕')}  ${hk.live || 'Alt+L'}`, click: toggleLive },
       { type: 'separator' },
-      { label: '打开控制台', click: () => showHome() },
-      { label: pinned ? '取消钉住' : '钉住卡片', click: () => { pinned = !pinned; rebuild(); } },
-      { label: '设置…', click: () => { showHome('settings'); } },
+      { label: mt('打开控制台'), click: () => showHome() },
+      { label: mt(pinned ? '取消钉住' : '钉住卡片'), click: () => { pinned = !pinned; rebuild(); } },
+      { label: mt('设置…'), click: () => { showHome('settings'); } },
       { type: 'separator' },
       {
-        label: '开机自启', type: 'checkbox',
+        label: mt('开机自启'), type: 'checkbox',
         checked: app.getLoginItemSettings().openAtLogin,
         click: (mi) => app.setLoginItemSettings({ openAtLogin: mi.checked }),
       },
-      { label: '退出', click: () => { quitting = true; app.quit(); } },
+      { label: mt('退出'), click: () => { quitting = true; app.quit(); } },
     ]));
   };
   trayRebuild = rebuild;
@@ -473,6 +500,9 @@ app.whenReady().then(() => {
       });
     }
   } catch (e) { log('crypto unavailable', e.message); }
+  // 渲染进程同步取语言（i18n.js 在首帧前就要知道）
+  ipcMain.on('lang:get', (e) => { e.returnValue = effectiveLang(); });
+
   log('ready', 'data=' + paths.dir(), 'key=' + (config.hasKey() ? String(config.get('apiKey')).length : 0));
   try { app.setAccessibilitySupportEnabled(true); log('a11y on'); } catch (e) { log('a11y fail', e.message); }
   createWindow();
@@ -555,10 +585,17 @@ app.whenReady().then(() => {
 
   ipcMain.handle('config:get', (_e, key) => (key ? config.get(key) : config.load()));
   ipcMain.handle('config:set', (_e, patch) => {
+    const prevLang = effectiveLang();
     const next = config.set(patch);
     globalShortcut.unregisterAll();
     const failures = registerHotkeys();
     if (trayRebuild) trayRebuild();
+    // 界面语言变了：重载所有窗口，让 i18n 重新取语言
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'lang') && effectiveLang() !== prevLang) {
+      for (const w of [win, homeWin, liveWin, selWin]) {
+        try { if (w && !w.isDestroyed() && w.webContents) w.webContents.reload(); } catch {}
+      }
+    }
     return { ...next, hotkeyFailures: failures };
   });
   ipcMain.handle('lookup', async (_e, text) => { await showLookup(text); return true; });
@@ -697,6 +734,13 @@ app.whenReady().then(() => {
       await click('history'); await sleep(600); await shot('nav-history.png');
       await click('settings'); await sleep(700); await shot('nav-settings.png');
       await click('about'); await sleep(800); await shot('nav-about.png');
+      await click('home'); await sleep(400);
+      showLookup('ubiquitous');
+      await sleep(2600);
+      try {
+        const img = await win.webContents.capturePage();
+        fs.writeFileSync(path.join(__dirname, '..', 'data', 'card-en.png'), img.toPNG());
+      } catch (e) { log('card shot failed', e.message); }
       quitting = true; app.quit();
     }, 1200);
     return;

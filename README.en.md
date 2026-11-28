@@ -23,6 +23,7 @@ Also:
 - **Human pronunciation** — real audio MP3s from an online dictionary, with a SAPI fallback
 - **Context-aware meaning** — the selected word is sent back with its sentence, so DeepSeek can answer "what does it mean *here*"
 - **Every hotkey is remappable**, with a warning when a combination is already taken
+- **Chinese and English UI** — follows the system or can be switched; the AI explains in the UI language
 - Cards never steal focus; `Esc` closes them
 
 ## Three scenarios

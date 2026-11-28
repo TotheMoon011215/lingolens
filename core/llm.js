@@ -2,7 +2,7 @@
 /** DeepSeek 调用：流式 JSON，边到边解析，先出"语境义"，再补细节。 */
 const config = require('./config');
 
-const SYSTEM = `你是一名面向中文母语者的英语词典编辑。用户会给你一个英文词或短语，以及它出现的上下文。你输出严格的 JSON。
+const SYSTEM_ZH = `你是一名面向中文母语者的英语词典编辑。用户会给你一个英文词或短语，以及它出现的上下文。你输出严格的 JSON。
 
 规则：
 - 中文释义简洁，像词典，不写套话。
@@ -15,11 +15,51 @@ const SYSTEM = `你是一名面向中文母语者的英语词典编辑。用户�
 JSON 结构（字段不可增删）：
 {"gloss":"一句话中文语境义","senses":[{"pos":"adj.","zh":"中文释义","en":"English definition"}],"examples":[{"en":"例句","zh":"译文"}],"collocations":["搭配"],"family":["同族词"],"compare":"与近义词的区别，一句话","note":"中式英语或常见错误提示，没有就空"}`;
 
+/**
+ * 英文界面用的词典编辑提示词。
+ * 注意：卡片把 senses[].zh 当作主释义显示，所以这里让模型把英文解释放进 zh 字段，
+ * 这样渲染层不需要为两种语言改结构。
+ */
+const SYSTEM_EN = `You are a dictionary editor writing for English-speaking learners of English. The user gives you a word or phrase and the sentence it appeared in. You output strict JSON.
+
+Rules:
+- Keep definitions short and dictionary-like, never padded.
+- When context is given, "gloss" must answer "what does it mean *here*", not list every sense.
+- Put the main definition of each sense in the "zh" field (it is the primary line in the UI), in plain English.
+- Set "en" to a shorter paraphrase or leave it empty.
+- Leave phonetics, etymology and frequency as empty strings if unsure — never guess.
+- Examples must be natural and short, with a plain-English paraphrase in "zh".
+- Output the JSON object only: no markdown fences, no commentary.
+
+JSON shape (do not add or remove fields):
+{"gloss":"one-sentence meaning in context","senses":[{"pos":"adj.","zh":"definition","en":"short paraphrase"}],"examples":[{"en":"example","zh":"paraphrase"}],"collocations":["collocation"],"family":["related form"],"compare":"how it differs from a near-synonym, one sentence","note":"common learner mistake, or empty"}`;
+
+const SYSTEM = SYSTEM_ZH;
+
+/** 当前界面语言（auto 时按系统语言，命令行工具下退回中文） */
+function uiLang() {
+  const l = config.get('lang');
+  if (l === 'zh' || l === 'en') return l;
+  try {
+    const { app } = require('electron');
+    return String(app.getLocale() || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  } catch { return 'zh'; }
+}
+
+function systemFor() {
+  return uiLang() === 'en' ? SYSTEM_EN : SYSTEM_ZH;
+}
+
 const USER = (word, context, kind) =>
-  `词：${word}\n` +
-  (context ? `上下文：${context}\n` : '') +
-  `类型：${kind}\n` +
-  `请输出 JSON。`;
+  (uiLang() === 'en'
+    ? `Word: ${word}\n` +
+      (context ? `Context: ${context}\n` : '') +
+      `Kind: ${kind}\n` +
+      'Output the JSON now.'
+    : `词：${word}\n` +
+      (context ? `上下文：${context}\n` : '') +
+      `类型：${kind}\n` +
+      '请输出 JSON。');
 
 /** 从半截 JSON 里抠出已经完整的字段，用于流式提前渲染 */
 function pluck(text, field) {
@@ -60,7 +100,7 @@ async function streamLookup({ word, context = '', kind = 'word', onPartial = () 
       response_format: { type: 'json_object' },
       stream: true,
       messages: [
-        { role: 'system', content: SYSTEM },
+        { role: 'system', content: systemFor() },
         { role: 'user', content: USER(word, context, kind) },
       ],
     }),
@@ -171,4 +211,4 @@ async function translate(text, onDelta = () => {}) {
   return { text: out.trim(), ms: Date.now() - t0 };
 }
 
-module.exports = { streamLookup, translate, SYSTEM };
+module.exports = { streamLookup, translate, SYSTEM, uiLang };

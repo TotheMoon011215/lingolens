@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <script src="i18n.js"></script>
 <meta charset="utf-8" />
 <title>LingoLens</title>
 <link rel="stylesheet" href="tokens.css" />
@@ -378,7 +379,7 @@
             <span class="tile-icon"><i class="icon" data-icon="scan-line"></i></span>
             <span class="tile-body">
               <span class="tile-title">截图取词 <kbd data-kbd="shot">Alt+S</kbd></span>
-              <span class="tile-desc">框住画面里的英文，冻结后鼠标扫过哪个词查哪个</span>
+              <span class="tile-desc">框住画面里的英文，直接在旁边弹出译文</span>
             </span>
             <span class="go"><i class="icon" data-icon="arrow-up-right"></i></span>
           </button>
@@ -462,6 +463,15 @@
           <button class="btn" id="cfgWizard">更换服务商</button>
         </div>
         <div class="hint-line" id="cfgMsg"></div>
+
+        <div class="field">
+          <label>界面语言 <span class="hint">（改完需重开窗口）</span></label>
+          <div class="seg" id="cfgLang">
+            <button data-lang="auto">跟随系统</button>
+            <button data-lang="zh">中文</button>
+            <button data-lang="en">English</button>
+          </div>
+        </div>
 
         <div class="sec-head"><span class="h">音频</span></div>
         <div class="field">
@@ -847,6 +857,8 @@ async function loadConfig() {
   $('cfgBase').value = cfg.baseUrl || '';
   $('cfgModel').value = cfg.model || '';
   $('cfgRoot').value = cfg.speechRoot || '';
+  langSel = cfg.lang || 'auto';
+  $('cfgLang').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === langSel));
   liveSource = cfg.speechSource || 'system';
   hotkeys = cfg.hotkeys || {};
   renderKeys();
@@ -863,6 +875,7 @@ async function loadConfig() {
 
 /* ---------- 快捷键自定义 ---------- */
 let hotkeys = {};
+let langSel = 'auto';
 let recording = null;
 
 function accelOf(e) {
@@ -895,8 +908,12 @@ function renderKeys() {
   });
   const nk = $('navKeys');
   if (nk) {
-    nk.innerHTML = `${hotkeys.lookup || ''} 划词 · ${hotkeys.shot || ''} 截图<br />`
-      + `${hotkeys.live || ''} 字幕 · ${hotkeys.input || ''} 手输`;
+    const L = window.I18N && window.I18N.lang === 'en';
+    nk.innerHTML = L
+      ? `${hotkeys.lookup || ''} lookup · ${hotkeys.shot || ''} shot<br />`
+        + `${hotkeys.live || ''} captions · ${hotkeys.input || ''} type`
+      : `${hotkeys.lookup || ''} 划词 · ${hotkeys.shot || ''} 截图<br />`
+        + `${hotkeys.live || ''} 字幕 · ${hotkeys.input || ''} 手输`;
   }
 }
 
@@ -938,6 +955,7 @@ $('cfgSave').onclick = async () => {
     return;
   }
   const res = await ipcRenderer.invoke('config:set', {
+    lang: langSel,
     apiKey: $('cfgKey').value.trim(),
     baseUrl: $('cfgBase').value.trim(),
     model: $('cfgModel').value.trim(),
@@ -953,6 +971,13 @@ $('cfgSave').onclick = async () => {
   $('cfgSave').textContent = '已保存';
   setTimeout(() => { $('cfgSave').textContent = '保存'; }, 1200);
 };
+
+$('cfgLang').querySelectorAll('button').forEach((b) => {
+  b.onclick = () => {
+    langSel = b.dataset.lang;
+    $('cfgLang').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  };
+});
 
 $('cfgTest').onclick = async () => {
   const msg = $('cfgMsg');

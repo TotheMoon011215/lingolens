@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <script src="i18n.js"></script>
 <meta charset="utf-8" />
 <title>LingoLens</title>
 <style>
@@ -262,11 +263,11 @@ function render() {
 
   const pills = [];
   if (s.pos) pills.push(`<span class="pill">${esc(s.pos)}</span>`);
-  if (s.collins) pills.push(`<span class="pill hot">柯林斯 ${'★'.repeat(Math.min(s.collins, 5))}</span>`);
+  if (s.collins) pills.push(`<span class="pill hot">${window.t('柯林斯 {n}', { n: '★'.repeat(Math.min(s.collins, 5)) })}</span>`);
   if (s.oxford) pills.push(`<span class="pill hot">牛津核心</span>`);
-  if (s.freq) pills.push(`<span class="pill">词频 #${s.freq}</span>`);
-  if (s.tags) s.tags.split(/\s+/).filter(Boolean).slice(0, 4).forEach((t) => pills.push(`<span class="pill">${esc(t)}</span>`));
-  if (s.inflected) pills.push(`<span class="pill">原形 ${esc(s.word)}</span>`);
+  if (s.freq) pills.push(`<span class="pill">${window.t('词频 #{n}', { n: s.freq })}</span>`);
+  if (s.tags) s.tags.split(/\s+/).filter(Boolean).slice(0, 4).forEach((tg) => pills.push(`<span class="pill">${esc(tg)}</span>`));
+  if (s.inflected) pills.push(`<span class="pill">${window.t('原形 {w}', { w: esc(s.word) })}</span>`);
   if (pills.length) parts.push(`<div class="pills">${pills.join('')}</div>`);
 
   if (s.gloss) {
