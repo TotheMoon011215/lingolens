@@ -214,6 +214,69 @@
   .rec.recording { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
   .hint-line { margin-top: 8px; max-width: 520px; font-size: var(--t-11); color: var(--dim); line-height: 1.7; }
 
+  /* ---------- 导航分组 / 生词本 / 关于 ---------- */
+  .nav-group {
+    margin: 14px 0 5px; padding: 0 10px;
+    font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--dim);
+  }
+  .nav-group:first-child { margin-top: 2px; }
+  .nav-badge {
+    margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: var(--surface-2); color: var(--muted);
+    font-size: 10px; font-weight: 600; display: none; align-items: center; justify-content: center;
+  }
+  .nav-badge.on { display: flex; }
+
+  .toolbar { display: flex; align-items: center; gap: var(--s2); margin: var(--s4) 0 var(--s3); }
+  .toolbar input {
+    flex: 1; max-width: 320px; height: 32px; padding: 0 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm);
+    color: var(--fg); font: inherit; font-size: var(--t-12); outline: 0;
+  }
+  .toolbar input:focus { border-color: var(--accent); }
+
+  .wb-row { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .wb-row:last-child { border-bottom: 0; }
+  .wb-row .w { font-family: var(--serif); font-size: var(--t-15); cursor: pointer; }
+  .wb-row .w:hover { color: var(--accent); }
+  .wb-row .p { color: var(--dim); font-size: var(--t-11); }
+  .wb-row .t { color: var(--muted); font-size: var(--t-12); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wb-row .iconbtn { opacity: 0; transition: opacity var(--fast) var(--ease); }
+  .wb-row:hover .iconbtn { opacity: 1; }
+  .iconbtn {
+    width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: 0; border-radius: var(--r-sm); color: var(--dim); cursor: pointer;
+  }
+  .iconbtn:hover { background: var(--surface-2); color: var(--fg); }
+  .iconbtn .icon { width: 14px; height: 14px; }
+
+  .badge {
+    padding: 1px 7px; border-radius: 999px; background: var(--surface-2);
+    color: var(--muted); font-size: var(--t-11); font-weight: 500;
+  }
+  .about-card {
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface); padding: var(--s5); max-width: 680px;
+  }
+  .about-name { display: flex; align-items: center; gap: 8px; font-size: var(--t-19); font-weight: 600; }
+  .about-card dl {
+    display: grid; grid-template-columns: 84px 1fr; gap: 6px 12px;
+    margin: var(--s4) 0 0; font-size: var(--t-12);
+  }
+  .about-card dt { color: var(--dim); }
+  .about-card dd { margin: 0; color: var(--muted); font-family: var(--mono); font-size: var(--t-11); word-break: break-all; }
+  .about-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+  .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s3); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 8px);
+    background: var(--surface-2); border: 1px solid var(--line-2); color: var(--fg);
+    padding: 8px 14px; border-radius: 999px; font-size: var(--t-12);
+    opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+    z-index: 60;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
   /* ---------- 首启向导 ---------- */
   #welcome {
     position: absolute; inset: 0; z-index: 20;
@@ -280,9 +343,15 @@
 
   <div class="shell">
     <nav>
-      <button class="nav on" data-view="home"><i class="icon" data-icon="house"></i><span>查词</span></button>
+      <div class="nav-group">查词</div>
+      <button class="nav on" data-view="home"><i class="icon" data-icon="house"></i><span>随手查词</span></button>
+      <button class="nav" data-view="wordbook"><i class="icon" data-icon="star"></i><span>生词本</span><b class="nav-badge" id="navWb"></b></button>
+      <button class="nav" data-view="history"><i class="icon" data-icon="history"></i><span>查词历史</span></button>
+      <div class="nav-group">听写</div>
       <button class="nav" data-view="live"><i class="icon" data-icon="captions"></i><span>实时字幕</span></button>
+      <div class="nav-group">应用</div>
       <button class="nav" data-view="settings"><i class="icon" data-icon="settings"></i><span>设置</span></button>
+      <button class="nav" data-view="about"><i class="icon" data-icon="info"></i><span>关于</span></button>
       <div class="nav-foot">
         <b>快捷键</b>
         <span id="navKeys">Alt+X 划词 · Alt+S 截图<br />Alt+L 字幕 · Alt+Q 手输</span>
@@ -374,22 +443,38 @@
         <h2>设置</h2>
         <div class="sub">改完立即生效，不需要重启。</div>
 
+        <div class="sec-head"><span class="h">AI 服务</span><span class="meta" id="cfgProviderName">—</span></div>
         <div class="field">
-          <label>DeepSeek API Key · 查词解释与字幕翻译共用</label>
+          <label>API Key · 查词解释与字幕翻译共用</label>
           <input type="password" id="cfgKey" placeholder="sk-..." spellcheck="false" />
         </div>
-
         <div class="field">
-          <label>默认音源</label>
+          <label>接口地址</label>
+          <input type="text" id="cfgBase" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label>模型</label>
+          <input type="text" id="cfgModel" spellcheck="false" />
+        </div>
+        <div class="row-actions">
+          <button class="btn primary" id="cfgSave">保存</button>
+          <button class="btn" id="cfgTest">测试连接</button>
+          <button class="btn" id="cfgWizard">更换服务商</button>
+        </div>
+        <div class="hint-line" id="cfgMsg"></div>
+
+        <div class="sec-head"><span class="h">音频</span></div>
+        <div class="field">
+          <label>默认音源（实时字幕用）</label>
           <div class="seg" id="cfgSource">
             <button data-src="system">系统声音</button>
             <button data-src="microphone">麦克风</button>
           </div>
         </div>
-
-        <button class="btn primary" id="cfgSave">保存</button>
-        <button class="btn" id="cfgWizard" style="margin-left:8px">重新运行引导</button>
-        <span id="cfgMsg" style="margin-left:10px;font-size:12px;color:var(--warn)"></span>
+        <div class="field">
+          <label>实时字幕引擎目录（留空 = 不用字幕）</label>
+          <input type="text" id="cfgRoot" spellcheck="false" placeholder="指向 tongchuan 引擎目录" />
+        </div>
 
         <div class="sec-head"><span class="h">快捷键</span><span class="meta">点击后按下新组合</span></div>
         <div class="keys" id="keyList">
@@ -398,13 +483,57 @@
           <div class="key-row"><span>手动查词</span><button class="rec" data-k="input">Alt+Q</button></div>
           <div class="key-row"><span>实时字幕</span><button class="rec" data-k="live">Alt+L</button></div>
         </div>
-        <div class="hint-line">必须包含 Ctrl / Alt / Shift 之一；按 Esc 取消录制。改完点上面的「保存」。</div>
-
-        <div class="sec-head"><span class="h">关于</span></div>
-        <div class="meta-row">语音引擎<b id="cfgRoot">—</b></div>
-        <div class="meta-row">快捷键<b>Alt+A 划词 · Alt+S 截图 · Alt+L 字幕 · Alt+Q 手输</b></div>
-        <div class="meta-row">版本<b>0.3 · Electron + faster-whisper</b></div>
+        <div class="hint-line">必须包含 Ctrl / Alt / Shift 之一；按 Esc 取消录制。改完点「保存」。</div>
       </section>
+      <!-- 生词本 -->
+      <section class="view" id="v-wordbook">
+        <h2>生词本</h2>
+        <div class="sub">查词时点卡片右上角的 ★ 收进来；点单词可以查一遍。</div>
+        <div class="toolbar">
+          <input type="text" id="wbSearch" placeholder="搜索单词或释义…" spellcheck="false" />
+          <span class="grow"></span>
+          <button class="btn" id="wbExport"><i class="icon" data-icon="download"></i>导出 Markdown</button>
+        </div>
+        <div class="rows" id="wbRows"><div class="empty">还没有收藏 · 查词时点 ★</div></div>
+      </section>
+
+      <!-- 查词历史 -->
+      <section class="view" id="v-history">
+        <h2>查词历史</h2>
+        <div class="sub">最近查过的词，点一条重新查。</div>
+        <div class="toolbar">
+          <input type="text" id="histSearch" placeholder="搜索…" spellcheck="false" />
+          <span class="grow"></span>
+          <button class="btn" id="histClear">清空</button>
+        </div>
+        <div class="rows" id="histList"><div class="empty">还没有查过词</div></div>
+      </section>
+
+      <!-- 关于 -->
+      <section class="view" id="v-about">
+        <h2>关于</h2>
+        <div class="sub">版本、数据位置和排障工具。</div>
+
+        <div class="about-card">
+          <div class="about-name">LingoLens <span class="badge" id="aboutVer">—</span></div>
+          <div class="sub" style="margin-top:4px">Windows 上的英文随手查 + 实时字幕</div>
+          <dl>
+            <dt>数据目录</dt><dd id="aboutData">—</dd>
+            <dt>配置文件</dt><dd id="aboutCfg">—</dd>
+            <dt>运行环境</dt><dd id="aboutEnv">—</dd>
+          </dl>
+          <div class="about-actions">
+            <button class="btn" id="aboutLog">打开日志</button>
+            <button class="btn" id="aboutDiag">复制诊断信息</button>
+            <button class="btn" id="aboutUpdate">检查更新</button>
+            <button class="btn" id="aboutRepo">GitHub</button>
+          </div>
+        </div>
+
+        <div class="sec-head"><span class="h">快捷键</span><span class="meta">可在设置里改</span></div>
+        <div class="keys" id="aboutKeys"></div>
+      </section>
+
     </main>
 
     <!-- 首启向导 -->
@@ -480,9 +609,141 @@ document.querySelectorAll('.nav').forEach((btn) => {
   btn.onclick = () => {
     document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('on', b === btn));
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + btn.dataset.view));
-    if (btn.dataset.view === 'live') refreshHistory();
+    const v = btn.dataset.view;
+    if (v === 'live') refreshHistory();
+    if (v === 'wordbook') refreshWordbook();
+    if (v === 'history') refreshLookupHistory();
+    if (v === 'about') refreshAbout();
   };
 });
+
+/* ---------- 轻提示 ---------- */
+let toastTimer = null;
+function toast(msg) {
+  let el = $('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 1600);
+}
+
+/* ---------- 生词本 ---------- */
+let wbCache = [];
+
+function renderWbRows() {
+  const q = ($('wbSearch').value || '').trim().toLowerCase();
+  const rows = wbCache.filter((r) => !q
+    || String(r.word).toLowerCase().includes(q)
+    || String(r.translation || '').toLowerCase().includes(q));
+  const box = $('wbRows');
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty">${wbCache.length ? '没有匹配的词' : '还没有收藏 · 查词时点卡片右上角的 ★'}</div>`;
+    return;
+  }
+  box.innerHTML = rows.map((r) => `
+    <div class="wb-row" data-word="${esc(r.word)}">
+      <span class="w">${esc(r.word)}</span>
+      ${r.phonetic ? `<span class="p">${esc(r.phonetic)}</span>` : ''}
+      <span class="t">${esc(r.translation || '')}</span>
+      <button class="iconbtn" data-del="${esc(r.word)}" title="移出生词本"><i class="icon" data-icon="trash-2"></i></button>
+    </div>`).join('');
+  if (window.mountIcons) window.mountIcons(box);
+  box.querySelectorAll('.wb-row').forEach((row) => {
+    row.querySelector('.w').onclick = () => ipcRenderer.send('home:action', 'lookup:' + row.dataset.word);
+    row.querySelector('[data-del]').onclick = async (ev) => {
+      ev.stopPropagation();
+      wbCache = await ipcRenderer.invoke('wb:remove', row.dataset.word);
+      renderWbRows();
+      updateWbBadge();
+      toast('已移出生词本');
+    };
+  });
+}
+
+async function refreshWordbook() {
+  wbCache = await ipcRenderer.invoke('wb:list');
+  renderWbRows();
+  updateWbBadge();
+}
+
+function updateWbBadge() {
+  const b = $('navWb');
+  if (!b) return;
+  b.textContent = wbCache.length ? String(wbCache.length) : '';
+  b.classList.toggle('on', wbCache.length > 0);
+}
+
+$('wbSearch').oninput = () => renderWbRows();
+$('wbExport').onclick = () => {
+  if (!wbCache.length) { toast('生词本是空的'); return; }
+  const md = ['# LingoLens 生词本', '', `共 ${wbCache.length} 个词`, '']
+    .concat(wbCache.map((r) => `- **${r.word}**${r.phonetic ? ` /${r.phonetic}/` : ''}  ${r.translation || ''}`))
+    .join('\n');
+  ipcRenderer.invoke('copy', md).then(() => toast('Markdown 已复制到剪贴板'));
+};
+
+/* ---------- 查词历史 ---------- */
+let histCache = [];
+
+function renderHistRows() {
+  const q = ($('histSearch').value || '').trim().toLowerCase();
+  const rows = histCache.filter((r) => !q
+    || String(r.word).toLowerCase().includes(q)
+    || String(r.translation || '').toLowerCase().includes(q));
+  const box = $('histList');
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty">${histCache.length ? '没有匹配的词' : '还没有查过词'}</div>`;
+    return;
+  }
+  box.innerHTML = rows.map((r) => `
+    <div class="wb-row" data-word="${esc(r.word)}">
+      <span class="w">${esc(r.word)}</span>
+      <span class="t">${esc(r.translation || '')}</span>
+      <span class="p">${esc((r.at || '').slice(5, 16).replace('T', ' '))}</span>
+    </div>`).join('');
+  box.querySelectorAll('.wb-row').forEach((row) => {
+    row.onclick = () => ipcRenderer.send('home:action', 'lookup:' + row.dataset.word);
+  });
+}
+
+async function refreshLookupHistory() {
+  histCache = await ipcRenderer.invoke('hist:list');
+  renderHistRows();
+}
+
+$('histSearch').oninput = () => renderHistRows();
+$('histClear').onclick = async () => {
+  histCache = await ipcRenderer.invoke('hist:clear');
+  renderHistRows();
+  toast('历史已清空');
+};
+
+/* ---------- 关于 ---------- */
+let appInfo = null;
+
+async function refreshAbout() {
+  if (!appInfo) appInfo = await ipcRenderer.invoke('app:info');
+  $('aboutVer').textContent = 'v' + appInfo.version;
+  $('aboutData').textContent = appInfo.dataDir;
+  $('aboutCfg').textContent = appInfo.config;
+  $('aboutEnv').textContent = `Electron ${appInfo.electron} · Node ${appInfo.node}`;
+  const keys = await ipcRenderer.invoke('config:get', 'hotkeys');
+  const names = { lookup: '划词查词', shot: '截图取词', input: '手动查词', live: '实时字幕' };
+  $('aboutKeys').innerHTML = Object.keys(names)
+    .map((k) => `<div class="key-row"><span>${names[k]}</span><button class="rec" disabled>${esc(keys[k] || '—')}</button></div>`)
+    .join('');
+}
+
+$('aboutLog').onclick = () => ipcRenderer.invoke('app:reveal', 'log');
+$('aboutDiag').onclick = async () => { await ipcRenderer.invoke('app:diag'); toast('诊断信息已复制'); };
+$('aboutUpdate').onclick = () => ipcRenderer.invoke('app:openExternal', 'https://github.com/TotheMoon011215/lingolens/releases');
+$('aboutRepo').onclick = () => ipcRenderer.invoke('app:openExternal', 'https://github.com/TotheMoon011215/lingolens');
 
 document.querySelectorAll('.tile').forEach((t) => {
   t.onclick = () => ipcRenderer.send('home:action', t.dataset.act);
@@ -583,12 +844,20 @@ $('histExport').onclick = () => ipcRenderer.send('transcript:export', $('histDat
 async function loadConfig() {
   const cfg = await ipcRenderer.invoke('config:get');
   $('cfgKey').value = cfg.apiKey || '';
-  $('cfgRoot').textContent = cfg.speechRoot || '—';
+  $('cfgBase').value = cfg.baseUrl || '';
+  $('cfgModel').value = cfg.model || '';
+  $('cfgRoot').value = cfg.speechRoot || '';
   liveSource = cfg.speechSource || 'system';
   hotkeys = cfg.hotkeys || {};
   renderKeys();
   $('cfgSource').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.src === liveSource));
   $('liveSrc').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.src === liveSource));
+  try {
+    const list = await ipcRenderer.invoke('providers:list');
+    const norm = (u) => String(u || '').replace(/\/+$/, '').toLowerCase();
+    const hit = list.find((p) => p.baseUrl && norm(p.baseUrl) === norm(cfg.baseUrl));
+    $('cfgProviderName').textContent = hit ? hit.name : (cfg.baseUrl ? '自定义' : '未配置');
+  } catch {}
   return cfg;
 }
 
@@ -670,6 +939,9 @@ $('cfgSave').onclick = async () => {
   }
   const res = await ipcRenderer.invoke('config:set', {
     apiKey: $('cfgKey').value.trim(),
+    baseUrl: $('cfgBase').value.trim(),
+    model: $('cfgModel').value.trim(),
+    speechRoot: $('cfgRoot').value.trim(),
     speechSource: liveSource,
     hotkeys,
   });
@@ -680,6 +952,17 @@ $('cfgSave').onclick = async () => {
   $('cfgMsg').textContent = '';
   $('cfgSave').textContent = '已保存';
   setTimeout(() => { $('cfgSave').textContent = '保存'; }, 1200);
+};
+
+$('cfgTest').onclick = async () => {
+  const msg = $('cfgMsg');
+  msg.textContent = '测试中…';
+  const r = await ipcRenderer.invoke('llm:test', {
+    baseUrl: $('cfgBase').value.trim(),
+    model: $('cfgModel').value.trim(),
+    apiKey: $('cfgKey').value.trim(),
+  });
+  msg.textContent = r.ok ? '✓ 连接成功' : `✗ ${r.message}`;
 };
 
 /* 事件 */
@@ -767,6 +1050,8 @@ async function finishWizard() {
     onboarded: true,
   });
   $('cfgKey').value = wiz.apiKey;
+  $('cfgBase').value = wiz.baseUrl;
+  $('cfgModel').value = wiz.model;
   closeWizard();
 }
 
@@ -817,6 +1102,7 @@ $('cfgWizard').onclick = async () => {
   const cfg = await loadConfig();
   await refreshHistory();
   await refreshRecent();
+  await refreshWordbook();
   const st = await ipcRenderer.invoke('home:state');
   setLive(st.live, st.live ? '正在聆听' : '未开始');
   if (!cfg || !cfg.onboarded) {

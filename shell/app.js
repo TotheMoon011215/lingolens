@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, globalShortcut, Tray, Menu, ipcMain, screen, nativeImage, clipboard, dialog, safeStorage } = require('electron');
+const { app, BrowserWindow, globalShortcut, Tray, Menu, ipcMain, screen, nativeImage, clipboard, dialog, safeStorage, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -10,6 +10,7 @@ const ocr = require('../core/ocr');
 const llm = require('../core/llm');
 const transcript = require('../core/transcript');
 const providers = require('../core/providers');
+const store = require('../core/store');
 const Bridge = require('./bridge');
 const Speech = require('./speech');
 
@@ -109,8 +110,12 @@ async function showLookup(text) {
   win.showInactive();
   win.webContents.send('mode', { mode: 'lookup', text: t });
   log('lookup', t);
+  store.histAdd({ word: t });
   await lookup(t, {
-    onEvent: (e) => { if (win && !win.isDestroyed()) win.webContents.send('lookup:event', e); },
+    onEvent: (e) => {
+      if (e.type === 'local') store.histAdd({ word: t, translation: e.translation || '' });
+      if (win && !win.isDestroyed()) win.webContents.send('lookup:event', e);
+    },
   });
   log('lookup-done', t);
 }
@@ -132,9 +137,13 @@ async function showLookupAt(text, pt, context = '') {
   win.moveTop();
   bindEsc(true);
   win.webContents.send('mode', { mode: 'lookup', text: t });
+  store.histAdd({ word: t });
   await lookup(t, {
     context,
-    onEvent: (e) => { if (win && !win.isDestroyed()) win.webContents.send('lookup:event', e); },
+    onEvent: (e) => {
+      if (e.type === 'local') store.histAdd({ word: t, translation: e.translation || '' });
+      if (win && !win.isDestroyed()) win.webContents.send('lookup:event', e);
+    },
   });
 }
 
@@ -519,6 +528,11 @@ app.whenReady().then(() => {
 
   ipcMain.on('home:action', async (_e, act) => {
     log('home-action', act);
+    // 生词本 / 历史里点单词：直接查，但不隐藏控制台
+    if (typeof act === 'string' && act.startsWith('lookup:')) {
+      showLookup(act.slice('lookup:'.length));
+      return;
+    }
     if (act === 'shot') { if (homeWin) homeWin.hide(); await startShot(); return; }
     if (act === 'live') { if (homeWin) homeWin.hide(); toggleLive(); return; }
     if (act === 'lookup' || act === 'input') { if (homeWin) homeWin.hide(); showInput(); }
@@ -586,6 +600,43 @@ app.whenReady().then(() => {
       return { ok: false, message: msg };
     }
   });
+  /* ---------- 生词本 / 查词历史 / 关于 ---------- */
+  ipcMain.handle('wb:list', () => store.wbList());
+  ipcMain.handle('wb:add', (_e, item) => store.wbAdd(item || {}));
+  ipcMain.handle('wb:remove', (_e, word) => store.wbRemove(word));
+  ipcMain.handle('hist:list', () => store.histList());
+  ipcMain.handle('hist:clear', () => store.histClear());
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    node: process.versions.node,
+    dataDir: paths.dir(),
+    config: config.file(),
+    log: logFile(),
+    hasKey: config.hasKey(),
+  }));
+  ipcMain.handle('app:reveal', (_e, which) => {
+    try { shell.showItemInFolder(which === 'log' ? logFile() : paths.dir()); } catch {}
+    return true;
+  });
+  ipcMain.handle('app:openExternal', (_e, url) => {
+    try { shell.openExternal(String(url)); } catch {}
+    return true;
+  });
+  ipcMain.handle('app:diag', () => {
+    const info = [
+      `LingoLens ${app.getVersion()}`,
+      `Electron ${process.versions.electron} · Node ${process.versions.node} · ${process.platform} ${process.arch}`,
+      `Windows ${require('os').release()}`,
+      `数据目录: ${paths.dir()}`,
+      `配置文件: ${config.file()}`,
+      `AI 已配置: ${config.hasKey() ? '是' : '否'}`,
+      `时间: ${new Date().toISOString()}`,
+    ].join('\n');
+    try { clipboard.writeText(info); } catch {}
+    return info;
+  });
+
   ipcMain.handle('copy', (_e, text) => { clipboard.writeText(String(text)); return true; });
   ipcMain.handle('hide', () => { win.hide(); return true; });
   ipcMain.handle('resize', (_e, h) => {
@@ -625,10 +676,36 @@ app.whenReady().then(() => {
     return;
   }
 
+  if (process.env.LINGOLENS_NAVTEST) {
+    setTimeout(async () => {
+      store.wbAdd({ word: 'ubiquitous', phonetic: 'juːˈbɪkwɪtəs', translation: 'a. 无所不在的, 普遍存在的' });
+      store.wbAdd({ word: 'serendipity', phonetic: 'ˌserənˈdɪpəti', translation: 'n. 意外发现珍奇事物的运气' });
+      store.wbAdd({ word: 'resilient', phonetic: 'rɪˈzɪliənt', translation: 'a. 有弹性的, 能复原的' });
+      store.histAdd({ word: 'ubiquitous', translation: 'a. 无所不在的' });
+      store.histAdd({ word: 'candid', translation: 'a. 坦白的, 直率的' });
+      store.histAdd({ word: 'threshold', translation: 'n. 门槛, 阈值' });
+      showHome();
+      if (homeWin) homeWin.webContents.reload();
+      await sleep(1600);
+      const click = (v) => homeWin.webContents.executeJavaScript(`document.querySelector('.nav[data-view="${v}"]').click()`);
+      const shot = async (n) => {
+        const img = await homeWin.webContents.capturePage();
+        fs.writeFileSync(path.join(__dirname, '..', 'data', n), img.toPNG());
+      };
+      await shot('nav-home.png');
+      await click('wordbook'); await sleep(600); await shot('nav-wordbook.png');
+      await click('history'); await sleep(600); await shot('nav-history.png');
+      await click('settings'); await sleep(700); await shot('nav-settings.png');
+      await click('about'); await sleep(800); await shot('nav-about.png');
+      quitting = true; app.quit();
+    }, 1200);
+    return;
+  }
+
   if (process.env.LINGOLENS_HOMETEST) {
     const fakeDate = '2026-11-08';
-    const fakeFile = path.join(transcript.DIR, fakeDate + '.jsonl');
-    const todayFile = path.join(transcript.DIR, transcript.dayKey() + '.jsonl');
+    const fakeFile = path.join(transcript.dir(), fakeDate + '.jsonl');
+    const todayFile = path.join(transcript.dir(), transcript.dayKey() + '.jsonl');
     const todayExisted = fs.existsSync(todayFile);
     const demoRows = [
       { t: '15:02:11', en: 'I guess some crushes can be surface level.', zh: '我猜有些喜欢可能只是表面的。' },
@@ -636,7 +713,7 @@ app.whenReady().then(() => {
       { t: '15:02:26', en: "I don't think you didn't actually want to say them.", zh: '我觉得你不是真的不想说。' },
     ];
     try {
-      fs.mkdirSync(transcript.DIR, { recursive: true });
+      fs.mkdirSync(transcript.dir(), { recursive: true });
       fs.writeFileSync(fakeFile, demoRows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
       if (!todayExisted) fs.writeFileSync(todayFile, demoRows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
     } catch {}

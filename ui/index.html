@@ -97,6 +97,13 @@
     transition:.15s;
   }
   .speak:hover{color:var(--accent);border-color:var(--accent)}
+  .save{
+    margin-left:auto; background:transparent; border:0; cursor:pointer;
+    font-size:16px; line-height:1; color:var(--dim); padding:2px 4px; border-radius:6px;
+    transition:color .15s, background .15s;
+  }
+  .save:hover{color:var(--fg); background:var(--surface-2)}
+  .save.on{color:var(--accent)}
   .pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
   .pill{
     font-size:11px;color:var(--muted);border:1px solid var(--line);
@@ -249,6 +256,7 @@ function render() {
       <span id="word">${esc(s.word)}</span>
       ${s.ipa ? `<span id="ipa" class="${s.ipaSrc === 'local' ? 'dim' : ''}">${esc(s.ipa)}</span>` : ''}
       ${s.audio ? `<button class="speak" data-audio="${esc(s.audio)}">🔊 发音</button>` : ''}
+      <button class="save" id="saveBtn" title="加入生词本">☆</button>
     </div>`);
   }
 
@@ -298,6 +306,26 @@ function render() {
   if (extra.length) parts.push(extra.join(''));
 
   card.innerHTML = parts.join('') || '<div class="empty">没查到</div>';
+  const saveBtn = card.querySelector('#saveBtn');
+  if (saveBtn) {
+    saveBtn.onclick = async () => {
+      const list = await ipcRenderer.invoke('wb:add', {
+        word: s.word,
+        phonetic: (s.ipa || '').replace(/[\/\[\]]/g, ''),
+        translation: s.translation || (s.senses && s.senses[0] && s.senses[0].zh) || '',
+        context: s.context || '',
+      });
+      const has = (list || []).some((x) => String(x.word).toLowerCase() === String(s.word).toLowerCase());
+      saveBtn.textContent = has ? '★' : '☆';
+      saveBtn.classList.toggle('on', has);
+      status(has ? '已加入生词本' : '已移出生词本');
+    };
+    ipcRenderer.invoke('wb:list').then((list) => {
+      const has = (list || []).some((x) => String(x.word).toLowerCase() === String(s.word).toLowerCase());
+      saveBtn.textContent = has ? '★' : '☆';
+      saveBtn.classList.toggle('on', has);
+    });
+  }
   card.querySelectorAll('[data-audio]').forEach((b) => b.addEventListener('click', () => speak(b.dataset.audio)));
   card.querySelectorAll('[data-say]').forEach((b) => b.addEventListener('click', () => {
     // 句子发音走 edge-tts，P2 再做；先给出英文原文复制

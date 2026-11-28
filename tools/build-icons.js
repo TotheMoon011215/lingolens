@@ -15,6 +15,9 @@ const NAMES = [
   'audio-lines', 'history', 'play', 'square', 'mic', 'x', 'minus', 'maximize-2',
   'chevron-right', 'chevron-down', 'arrow-up-right', 'copy', 'check', 'trash-2',
   'calendar', 'download', 'circle-dot', 'loader',
+  // 生词本 / 历史 / 关于
+  'star', 'star-off', 'info', 'search', 'external-link', 'refresh-cw',
+  'book-marked', 'circle-check', 'folder-open', 'life-buoy', 'sparkles',
 ];
 
 const out = {};
