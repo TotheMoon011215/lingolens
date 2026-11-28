@@ -1,45 +1,47 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="tokens.css" />
+<script src="i18n.js"></script>
 <meta charset="utf-8" />
 <title>select</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;user-select:none}
-  html,body{width:100%;height:100%;overflow:hidden;background:rgba(10,11,14,.42);cursor:crosshair}
-  body{font:13px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#e8e9ed}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--scrim);cursor:crosshair}
+  body{font:13px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--fg)}
   #box{
     position:fixed;display:none;
-    border:1px solid #7aa2f7;
-    background:rgba(122,162,247,.10);
-    box-shadow:0 0 0 9999px rgba(10,11,14,.28);
+    border:1px solid var(--accent);
+    background:var(--accent-soft);
+    box-shadow:0 0 0 9999px var(--scrim-strong);
     pointer-events:none;
   }
   #size{
     position:absolute;left:0;top:-24px;
-    font-size:11px;color:#c9d6f5;
-    background:rgba(12,14,18,.85);border:1px solid rgba(255,255,255,.12);
+    font-size:11px;color:var(--fg);
+    background:var(--panel);border:1px solid var(--line-2);
     border-radius:4px;padding:1px 6px;white-space:nowrap;
   }
   #hint{
     position:fixed;left:50%;top:28px;transform:translateX(-50%);
-    background:rgba(12,14,18,.88);border:1px solid rgba(255,255,255,.1);
-    border-radius:8px;padding:8px 14px;font-size:12.5px;color:#c7cbd4;
-    box-shadow:0 8px 24px rgba(0,0,0,.45);
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:8px 14px;font-size:12.5px;color:var(--muted);
+    box-shadow:var(--shadow);
   }
   #hint kbd{
-    font:11px/1 Consolas,monospace;border:1px solid rgba(255,255,255,.2);
-    border-radius:4px;padding:2px 5px;margin:0 2px;color:#e8e9ed;
+    font:11px/1 Consolas,monospace;border:1px solid var(--line-2);
+    border-radius:4px;padding:2px 5px;margin:0 2px;color:var(--fg);
   }
   #cancel{
     position:fixed;top:16px;right:16px;z-index:10;
     width:34px;height:34px;border-radius:8px;cursor:pointer;
     display:grid;place-items:center;
-    background:rgba(20,22,26,.92);border:1px solid rgba(255,255,255,.14);
-    color:#cfd4dd;font-size:15px;line-height:1;
+    background:var(--panel);border:1px solid var(--line-2);
+    color:var(--muted);font-size:15px;line-height:1;
     -webkit-app-region:no-drag;
   }
-  #cancel:hover{background:#b3382c;border-color:transparent;color:#fff}
+  #cancel:hover{background:var(--danger);border-color:transparent;color:#fff}
 </style>
 </head>
 <body>

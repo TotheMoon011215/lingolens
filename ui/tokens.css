@@ -1,5 +1,8 @@
 /* LingoLens 设计基础件：功能主义 + 词典排印
-   一条强调色、8px 栅格、发丝线分隔；词头用衬线（词典的编辑感），界面用无衬线。 */
+   一条强调色、8px 栅格、发丝线分隔；词头用衬线（词典的编辑感），界面用无衬线。
+
+   主题：:root[data-theme="dark"|"light"] 两套变量。
+   没有 data-theme 时回落到深色（窗口刚创建、脚本未执行的一瞬间）。 */
 
 @font-face {
   font-family: "InterVar";
@@ -15,22 +18,6 @@
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", serif;
   --mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
 
-  /* 色板：单一强调色，其余靠明度分层 */
-  --bg: #0e0f11;
-  --surface: #141619;
-  --surface-2: #191c20;
-  --raised: #1e2227;
-  --line: rgba(255, 255, 255, .065);
-  --line-2: rgba(255, 255, 255, .12);
-  --fg: #ecedf1;
-  --muted: #99a0ab;
-  --dim: #6a717c;
-  --accent: #7c93ee;
-  --accent-soft: rgba(124, 147, 238, .12);
-  --accent-ink: #0c0f16;
-  --ok: #5ac78c;
-  --warn: #dd9a55;
-
   /* 字号 */
   --t-11: 11px; --t-12: 12px; --t-13: 13px;
   --t-15: 15px; --t-19: 19px; --t-26: 26px;
@@ -45,6 +32,75 @@
   --fast: 140ms;
 }
 
+/* ---------- 深色（默认） ---------- */
+:root,
+:root[data-theme="dark"] {
+  --bg: #0e0f11;
+  --surface: #141619;
+  --surface-2: #191c20;
+  --raised: #1e2227;
+  --line: rgba(255, 255, 255, .065);
+  --line-2: rgba(255, 255, 255, .12);
+  --fg: #ecedf1;
+  --muted: #99a0ab;
+  --dim: #6a717c;
+  --accent: #7c93ee;
+  --accent-soft: rgba(124, 147, 238, .12);
+  --accent-ink: #0c0f16;
+  --ok: #5ac78c;
+  --warn: #dd9a55;
+  --danger: #b3382c;
+
+  --hover: rgba(255, 255, 255, .05);
+  --hover-strong: rgba(255, 255, 255, .09);
+  --kbd-bg: rgba(255, 255, 255, .05);
+  --sel: rgba(124, 147, 238, .32);
+  --scrollbar: rgba(255, 255, 255, .09);
+  --shadow: 0 18px 50px rgba(0, 0, 0, .55);
+  --card-bg: rgba(22, 23, 27, .97);
+  --caption-bg: rgba(16, 17, 21, .97);
+  --panel: rgba(12, 14, 18, .86);
+  --scrim: rgba(10, 11, 14, .42);
+  --scrim-strong: rgba(10, 11, 14, .28);
+  --en-fg: #ccd2de;
+  --hot-border: rgba(124, 147, 238, .35);
+  color-scheme: dark;
+}
+
+/* ---------- 浅色 ---------- */
+:root[data-theme="light"] {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --raised: #ffffff;
+  --line: rgba(15, 23, 42, .09);
+  --line-2: rgba(15, 23, 42, .16);
+  --fg: #181c22;
+  --muted: #5a6272;
+  --dim: #8b93a1;
+  --accent: #4f6bd8;
+  --accent-soft: rgba(79, 107, 216, .10);
+  --accent-ink: #ffffff;
+  --ok: #2e9e63;
+  --warn: #b26a1e;
+  --danger: #c23b2e;
+
+  --hover: rgba(15, 23, 42, .045);
+  --hover-strong: rgba(15, 23, 42, .09);
+  --kbd-bg: rgba(15, 23, 42, .05);
+  --sel: rgba(79, 107, 216, .18);
+  --scrollbar: rgba(15, 23, 42, .16);
+  --shadow: 0 18px 50px rgba(15, 23, 42, .14);
+  --card-bg: rgba(255, 255, 255, .98);
+  --caption-bg: rgba(255, 255, 255, .98);
+  --panel: rgba(255, 255, 255, .95);
+  --scrim: rgba(15, 23, 42, .28);
+  --scrim-strong: rgba(15, 23, 42, .16);
+  --en-fg: #2b313b;
+  --hot-border: rgba(79, 107, 216, .35);
+  color-scheme: light;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html, body {
@@ -56,7 +112,7 @@ html, body {
   text-rendering: optimizeLegibility;
 }
 
-::selection { background: rgba(124, 147, 238, .32); }
+::selection { background: var(--sel); }
 
 /* 图标容器：统一 1.6px 描边、跟随 currentColor */
 .icon {
@@ -70,7 +126,7 @@ html, body {
 kbd {
   font: var(--t-11)/1 var(--mono);
   color: var(--muted);
-  background: rgba(255, 255, 255, .05);
+  background: var(--kbd-bg);
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   padding: 2px 5px;

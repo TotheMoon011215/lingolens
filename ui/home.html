@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <script src="i18n.js"></script>
+  <script src="theme.js"></script>
+<script src="i18n.js"></script>
 <meta charset="utf-8" />
 <title>LingoLens</title>
 <link rel="stylesheet" href="tokens.css" />
@@ -19,7 +20,7 @@
   .mark {
     width: 9px; height: 9px; border-radius: 2px;
     background: var(--accent);
-    box-shadow: 0 0 0 3px rgba(124, 147, 238, .12);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
   .name { font-size: var(--t-12); font-weight: 600; letter-spacing: .01em; }
   .tag { font-size: var(--t-11); color: var(--dim); margin-left: 2px; }
@@ -31,8 +32,8 @@
     display: grid; place-items: center;
     transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
   }
-  .winbtn:hover { background: rgba(255, 255, 255, .07); color: var(--fg); }
-  .winbtn.danger:hover { background: #b3382c; color: #fff; }
+  .winbtn:hover { background: var(--hover); color: var(--fg); }
+  .winbtn.danger:hover { background: var(--danger); color: #fff; }
   .winbtn .icon { width: 13px; height: 13px; }
 
   /* ---------- 外壳 ---------- */
@@ -53,7 +54,7 @@
     font-size: var(--t-13); cursor: pointer; width: 100%; text-align: left;
     transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
   }
-  .nav:hover { background: rgba(255, 255, 255, .04); color: var(--fg); }
+  .nav:hover { background: var(--hover); color: var(--fg); }
   .nav.on { background: var(--accent-soft); color: var(--accent); }
   .nav.on::before {
     content: ""; position: absolute; left: 0; top: 9px; bottom: 9px;
@@ -73,7 +74,7 @@
     padding: var(--s6) var(--s6) var(--s7);
   }
   main::-webkit-scrollbar { width: 10px; }
-  main::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .08); border-radius: 5px; }
+  main::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 5px; }
 
   .view { display: none; }
   .view.on { display: block; animation: fade 180ms var(--ease); }
@@ -99,7 +100,7 @@
     width: 32px; height: 32px; flex: 0 0 auto;
     display: grid; place-items: center;
     border: 1px solid var(--line); border-radius: var(--r-sm);
-    color: var(--accent); background: rgba(124, 147, 238, .06);
+    color: var(--accent); background: var(--accent-soft);
   }
   .tile-icon .icon { width: 17px; height: 17px; }
   .tile-body { min-width: 0; }
@@ -135,13 +136,13 @@
     transition: background var(--fast) var(--ease);
   }
   .row:last-child { border-bottom: 0; }
-  .row:hover { background: rgba(255, 255, 255, .03); }
+  .row:hover { background: var(--hover); }
   .row .time {
     flex: 0 0 54px; padding-top: 2px;
     font: var(--t-11)/1.4 var(--mono); color: var(--dim);
   }
   .row .cell { min-width: 0; }
-  .row .en { font-size: var(--t-13); color: #ccd2de; }
+  .row .en { font-size: var(--t-13); color: var(--en-fg); }
   .row .zh { font-size: var(--t-13); color: var(--fg); margin-top: 2px; }
   .empty { padding: var(--s5); text-align: center; font-size: var(--t-12); color: var(--dim); }
 
@@ -150,11 +151,11 @@
     display: inline-flex; align-items: center; gap: 6px;
     height: 32px; padding: 0 13px;
     border: 1px solid var(--line); border-radius: var(--r-sm);
-    background: rgba(255, 255, 255, .04); color: var(--fg);
+    background: var(--hover); color: var(--fg);
     font-size: var(--t-12); cursor: pointer;
     transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease);
   }
-  .btn:hover { background: rgba(255, 255, 255, .08); border-color: var(--line-2); }
+  .btn:hover { background: var(--hover-strong); border-color: var(--line-2); }
   .btn .icon { width: 14px; height: 14px; }
   .btn.primary {
     background: var(--accent); color: var(--accent-ink);
@@ -181,7 +182,7 @@
     max-width: 780px;
   }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: 0 0 auto; }
-  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(90, 199, 140, .14); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-glow); }
   .state { font-size: var(--t-12); color: var(--muted); min-width: 96px; }
   .bar .grow { flex: 1; }
   .stat { font: var(--t-11)/1 var(--mono); color: var(--dim); }
@@ -470,6 +471,15 @@
             <button data-lang="auto">跟随系统</button>
             <button data-lang="zh">中文</button>
             <button data-lang="en">English</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>主题</label>
+          <div class="seg" id="cfgTheme">
+            <button data-theme="system">跟随系统</button>
+            <button data-theme="light">浅色</button>
+            <button data-theme="dark">深色</button>
           </div>
         </div>
 
@@ -859,6 +869,8 @@ async function loadConfig() {
   $('cfgRoot').value = cfg.speechRoot || '';
   langSel = cfg.lang || 'auto';
   $('cfgLang').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === langSel));
+  themeSel = cfg.theme || 'system';
+  $('cfgTheme').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.theme === themeSel));
   liveSource = cfg.speechSource || 'system';
   hotkeys = cfg.hotkeys || {};
   renderKeys();
@@ -876,6 +888,7 @@ async function loadConfig() {
 /* ---------- 快捷键自定义 ---------- */
 let hotkeys = {};
 let langSel = 'auto';
+let themeSel = 'system';
 let recording = null;
 
 function accelOf(e) {
@@ -976,6 +989,15 @@ $('cfgLang').querySelectorAll('button').forEach((b) => {
   b.onclick = () => {
     langSel = b.dataset.lang;
     $('cfgLang').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  };
+});
+
+$('cfgTheme').querySelectorAll('button').forEach((b) => {
+  b.onclick = async () => {
+    themeSel = b.dataset.theme;
+    $('cfgTheme').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    // 立即生效，不用等保存
+    await ipcRenderer.invoke('config:set', { theme: themeSel });
   };
 });
 

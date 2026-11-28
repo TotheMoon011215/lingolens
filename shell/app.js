@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, globalShortcut, Tray, Menu, ipcMain, screen, nativeImage, clipboard, dialog, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, Tray, Menu, ipcMain, screen, nativeImage, clipboard, dialog, safeStorage, shell, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -38,6 +38,22 @@ function effectiveLang() {
   const l = config.get('lang');
   if (l === 'zh' || l === 'en') return l;
   return String(app.getLocale() || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+}
+
+function applyTheme() {
+  const t = config.get('theme');
+  nativeTheme.themeSource = (t === 'light' || t === 'dark') ? t : 'system';
+}
+
+function currentTheme() {
+  return nativeTheme.shouldUseDarkColors ? 'dark' : 'light';
+}
+
+function broadcastTheme() {
+  const t = currentTheme();
+  for (const w of [win, homeWin, liveWin, selWin]) {
+    try { if (w && !w.isDestroyed()) w.webContents.send('theme:changed', t); } catch {}
+  }
 }
 
 function mt(s) {
@@ -502,6 +518,9 @@ app.whenReady().then(() => {
   } catch (e) { log('crypto unavailable', e.message); }
   // 渲染进程同步取语言（i18n.js 在首帧前就要知道）
   ipcMain.on('lang:get', (e) => { e.returnValue = effectiveLang(); });
+  applyTheme();
+  ipcMain.on('theme:get', (e) => { e.returnValue = currentTheme(); });
+  nativeTheme.on('updated', () => broadcastTheme());
 
   log('ready', 'data=' + paths.dir(), 'key=' + (config.hasKey() ? String(config.get('apiKey')).length : 0));
   try { app.setAccessibilitySupportEnabled(true); log('a11y on'); } catch (e) { log('a11y fail', e.message); }
@@ -591,6 +610,7 @@ app.whenReady().then(() => {
     const failures = registerHotkeys();
     if (trayRebuild) trayRebuild();
     // 界面语言变了：重载所有窗口，让 i18n 重新取语言
+    if (patch && Object.prototype.hasOwnProperty.call(patch, 'theme')) { applyTheme(); broadcastTheme(); }
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'lang') && effectiveLang() !== prevLang) {
       for (const w of [win, homeWin, liveWin, selWin]) {
         try { if (w && !w.isDestroyed() && w.webContents) w.webContents.reload(); } catch {}
