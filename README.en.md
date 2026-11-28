@@ -27,6 +27,7 @@ Also:
 - **Dark and light themes** — follow the system, or pin one
 - **Fully keyboard operable** — visible focus rings, Enter opens a wordbook/history row, ← → steps through lookups
 - **Adapts to narrow windows** — the sidebar collapses to icons and the feature grid goes single-column
+- **Crash notes** — an unexpected exit leaves a record; the next launch offers the log and a diagnostics copy
 - Cards never steal focus; `Esc` closes them
 
 ## Three scenarios

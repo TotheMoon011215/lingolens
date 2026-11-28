@@ -3,6 +3,7 @@
 <head>
   <script src="theme.js"></script>
 <script src="i18n.js"></script>
+  <script src="toast.js"></script>
 <meta charset="utf-8" />
 <title>LingoLens</title>
 <link rel="stylesheet" href="tokens.css" />
@@ -270,17 +271,17 @@
   .about-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
   .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s3); }
 
-  .toast {
-    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 8px);
-    background: var(--surface-2); border: 1px solid var(--line-2); color: var(--fg);
-    padding: 8px 14px; border-radius: 999px; font-size: var(--t-12);
-    opacity: 0; pointer-events: none; transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
-    z-index: 60;
+  /* ---------- 崩溃提示条 ---------- */
+  .crashbar {
+    display: flex; align-items: center; gap: var(--s2);
+    margin-bottom: var(--s4); padding: 9px 12px;
+    background: var(--accent-soft); border: 1px solid var(--hot-border);
+    border-radius: var(--r-md); font-size: var(--t-12); color: var(--fg);
   }
-  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .crashbar[hidden] { display: none; }
+  .crashbar .c-msg { flex: 1; min-width: 0; }
 
-  /* ---------- 窄窗口 ---------- */
-  @media (max-width: 900px) {
+  /* ---------- 窄窗口 ---------- */  @media (max-width: 900px) {
     nav { width: 56px; padding: var(--s3) 6px; }
     nav .nav span, .nav-group, .nav-foot, .nav-badge, .nav-badge.on { display: none; }
     .nav { justify-content: center; padding: 0; }
@@ -375,6 +376,13 @@
     </nav>
 
     <main>
+      <div id="crashBar" class="crashbar" hidden>
+        <span class="c-msg" id="crashText"></span>
+        <button class="btn" id="crashLog">查看日志</button>
+        <button class="btn" id="crashDiag">复制诊断</button>
+        <button class="iconbtn" id="crashClose" title="关闭" aria-label="关闭">✕</button>
+      </div>
+
       <!-- 查词 -->
       <section class="view on" id="v-home">
         <h2>随手查词</h2>
@@ -651,22 +659,6 @@ document.querySelectorAll('.nav').forEach((btn) => {
   };
 });
 
-/* ---------- 轻提示 ---------- */
-let toastTimer = null;
-function toast(msg) {
-  let el = $('toast');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'toast';
-    el.className = 'toast';
-    document.body.appendChild(el);
-  }
-  el.textContent = msg;
-  el.classList.add('on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 1600);
-}
-
 /* ---------- 生词本 ---------- */
 let wbCache = [];
 
@@ -783,6 +775,20 @@ async function refreshAbout() {
 }
 
 $('aboutLog').onclick = () => ipcRenderer.invoke('app:reveal', 'log');
+
+/* ---------- 崩溃提示条 ---------- */
+ipcRenderer.on('crash:found', (_e, c) => {
+  $('crashBar').hidden = false;
+  $('crashText').textContent = t('上次异常退出（{time}），可以查看日志后反馈', {
+    time: String(c.at || '').slice(0, 16).replace('T', ' '),
+  });
+});
+$('crashLog').onclick = () => ipcRenderer.invoke('app:reveal', 'log');
+$('crashDiag').onclick = async () => { await ipcRenderer.invoke('app:diag'); toast('诊断信息已复制'); };
+$('crashClose').onclick = async () => {
+  $('crashBar').hidden = true;
+  await ipcRenderer.invoke('crash:dismiss');
+};
 $('aboutDiag').onclick = async () => { await ipcRenderer.invoke('app:diag'); toast('诊断信息已复制'); };
 $('aboutUpdate').onclick = () => ipcRenderer.invoke('app:openExternal', 'https://github.com/TotheMoon011215/lingolens/releases');
 $('aboutRepo').onclick = () => ipcRenderer.invoke('app:openExternal', 'https://github.com/TotheMoon011215/lingolens');

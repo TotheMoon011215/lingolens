@@ -150,3 +150,17 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* 轻提示：各窗口共用 */
+.toast {
+  position: fixed; left: 50%; bottom: 26px;
+  transform: translate(-50%, 8px);
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--fg);
+  padding: 8px 14px; border-radius: 999px;
+  font: var(--t-12)/1.4 var(--sans);
+  box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+  z-index: 60; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }

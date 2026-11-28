@@ -63,8 +63,8 @@ function mt(s) {
 function log(...a) {
   try { fs.appendFileSync(logFile(), `${new Date().toISOString()} ${a.join(' ')}\n`); } catch {}
 }
-process.on('uncaughtException', (e) => log('UNCAUGHT', (e && e.stack) || e));
-process.on('unhandledRejection', (e) => log('UNHANDLED', (e && e.stack) || e));
+process.on('uncaughtException', (e) => { log('UNCAUGHT', (e && e.stack) || e); recordCrash(e); });
+process.on('unhandledRejection', (e) => { log('UNHANDLED', (e && e.stack) || e); recordCrash(e); });
 
 let win = null;
 let tray = null;
@@ -82,6 +82,25 @@ let lastHotkeyFailures = [];
 let trayRebuild = null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- 崩溃记录：异常时留下现场，下次启动提示 ---------- */
+function crashFile() { return path.join(paths.dir(), 'crash.json'); }
+
+function recordCrash(err) {
+  try {
+    fs.mkdirSync(paths.dir(), { recursive: true });
+    fs.writeFileSync(crashFile(), JSON.stringify({
+      at: new Date().toISOString(),
+      version: app.getVersion(),
+      message: String((err && err.message) || err),
+      stack: String((err && err.stack) || '').slice(0, 4000),
+    }, null, 2), 'utf8');
+  } catch {}
+}
+
+function pendingCrash() {
+  try { return JSON.parse(fs.readFileSync(crashFile(), 'utf8')); } catch { return null; }
+}
 
 function bindEsc(on) {
   if (on && !escBound) {
@@ -400,6 +419,10 @@ function createHomeWindow() {
     webPreferences: { nodeIntegration: true, contextIsolation: false },
   });
   homeWin.loadFile(path.join(__dirname, '..', 'ui', 'home.html'));
+  homeWin.webContents.on('did-finish-load', () => {
+    const c = pendingCrash();
+    if (c) homeWin.webContents.send('crash:found', c);
+  });
   homeWin.on('close', (e) => { if (!quitting) { e.preventDefault(); homeWin.hide(); } });
 }
 
@@ -712,6 +735,7 @@ app.whenReady().then(() => {
     try { shell.openExternal(String(url)); } catch {}
     return true;
   });
+  ipcMain.handle('crash:dismiss', () => { try { fs.unlinkSync(crashFile()); } catch {} return true; });
   ipcMain.handle('app:diag', () => {
     const info = [
       `LingoLens ${app.getVersion()}`,
@@ -767,6 +791,8 @@ app.whenReady().then(() => {
 
   if (process.env.LINGOLENS_NAVTEST) {
     setTimeout(async () => {
+      // 顺带验证崩溃记录：写一条假的，看启动时能不能提示、能不能关掉
+      recordCrash(new Error('selftest crash'));
       store.wbAdd({ word: 'ubiquitous', phonetic: 'juːˈbɪkwɪtəs', translation: 'a. 无所不在的, 普遍存在的' });
       store.wbAdd({ word: 'serendipity', phonetic: 'ˌserənˈdɪpəti', translation: 'n. 意外发现珍奇事物的运气' });
       store.wbAdd({ word: 'resilient', phonetic: 'rɪˈzɪliənt', translation: 'a. 有弹性的, 能复原的' });
@@ -782,6 +808,13 @@ app.whenReady().then(() => {
         fs.writeFileSync(path.join(__dirname, '..', 'data', n), img.toPNG());
       };
       await shot('nav-home.png');
+      const crashShown = await homeWin.webContents.executeJavaScript(
+        "!document.getElementById('crashBar').hidden"
+      );
+      log('CRASH banner shown =', crashShown);
+      await homeWin.webContents.executeJavaScript("document.getElementById('crashClose').click()");
+      await sleep(400);
+      log('CRASH file after dismiss =', fs.existsSync(crashFile()));
       await click('wordbook'); await sleep(600); await shot('nav-wordbook.png');
       await click('history'); await sleep(600); await shot('nav-history.png');
       await click('settings'); await sleep(700); await shot('nav-settings.png');
